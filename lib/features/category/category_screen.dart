@@ -7,6 +7,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../core/constants/vnlogos_registry.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/widgets/glass_widgets.dart';
 import '../../core/widgets/bank_icon.dart';
@@ -34,43 +35,43 @@ Color? _parseHexColor(String? hex) {
 const List<Category> defaultMerchants = [
   Category(
     id: 'green_sm',
-    name: 'Green SM',
-    icon: 'car',
-    color: '#059669',
+    name: 'Xanh SM',
+    icon: 'brand-xanh-sm',
+    color: '#00A99D',
     categoryGroup: 'merchant',
   ),
   Category(
     id: 'be',
     name: 'Be',
-    icon: 'bike',
-    color: '#EAB308',
+    icon: 'brand-be',
+    color: '#FFC400',
     categoryGroup: 'merchant',
   ),
   Category(
     id: 'shopee',
     name: 'Shopee',
-    icon: 'assets/banks/shopee.jpg',
+    icon: 'brand-shopee',
     color: '#EE4D2D',
     categoryGroup: 'merchant',
   ),
   Category(
     id: 'winmart',
     name: 'WinMart',
-    icon: 'assets/banks/winmart.png',
-    color: '#E11D48',
+    icon: 'brand-winmart',
+    color: '#E1251B',
     categoryGroup: 'merchant',
   ),
   Category(
     id: 'grab',
     name: 'Grab',
-    icon: 'car',
-    color: '#059669',
+    icon: 'brand-grab',
+    color: '#00B14F',
     categoryGroup: 'merchant',
   ),
   Category(
     id: 'tiktok_shop',
     name: 'TikTok Shop',
-    icon: 'video',
+    icon: 'brand-tiktok-shop',
     color: '#000000',
     categoryGroup: 'merchant',
   ),
@@ -1116,9 +1117,10 @@ class AddCategoryModal extends StatefulWidget {
 class _AddCategoryModalState extends State<AddCategoryModal> {
   final _nameController = TextEditingController();
   final _emojiController = TextEditingController(text: '🍔');
+  final _vnSearchController = TextEditingController();
   late String _group;
   String _color = '#007AFF';
-  String _iconType = 'lucide'; // 'lucide' | 'emoji'
+  String _iconType = 'popular24'; // 'vnbrands' | 'vndishes' | 'popular24' | 'lucide' | 'emoji' | 'image'
   bool _isSaving = false;
   bool _isUploadingIcon = false;
   bool _isLoadingSavedIcons = false;
@@ -1196,7 +1198,11 @@ class _AddCategoryModalState extends State<AddCategoryModal> {
       _emojiController.text = widget.existing!.icon;
       _color = widget.existing!.color ??
           (_group == 'merchant' ? '#3861FB' : '#007AFF');
-      if (CategoryIconHelper.popular24Icons
+      if (VnLogosRegistry.resolveBrand(widget.existing!.icon) != null) {
+        _iconType = 'vnbrands';
+      } else if (VnLogosRegistry.resolveDish(widget.existing!.icon) != null) {
+        _iconType = 'vndishes';
+      } else if (CategoryIconHelper.popular24Icons
           .any((p) => p.id == widget.existing!.icon.toLowerCase())) {
         _iconType = 'popular24';
       } else if (categoryLucideIconKeys
@@ -1210,22 +1216,24 @@ class _AddCategoryModalState extends State<AddCategoryModal> {
       }
     } else {
       if (_group == 'merchant') {
-        _emojiController.text = 'store';
-        _iconType = 'lucide';
-        _color = '#3861FB';
+        _emojiController.text = 'brand-shopee';
+        _iconType = 'vnbrands';
+        _color = '#EE4D2D';
       } else {
-        _emojiController.text = '02-an-uong';
+        _emojiController.text = '03-an-uong';
         _iconType = 'popular24';
       }
     }
     _nameController.addListener(() => setState(() {}));
     _emojiController.addListener(() => setState(() {}));
+    _vnSearchController.addListener(() => setState(() {}));
   }
 
   @override
   void dispose() {
     _nameController.dispose();
     _emojiController.dispose();
+    _vnSearchController.dispose();
     super.dispose();
   }
 
@@ -1586,9 +1594,9 @@ class _AddCategoryModalState extends State<AddCategoryModal> {
                     _buildModalSegmentedControl(isDark),
                     const SizedBox(height: 20),
 
-                    // Chọn Biểu tượng (24 Icon Phổ Biến / Web Icons / Emoji)
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    // Chọn Biểu tượng (Thương hiệu VN / Món ăn VN / 24 Icon Phổ Biến / Web Icons / Emoji)
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
                           'CHỌN BIỂU TƯỢNG',
@@ -1599,89 +1607,58 @@ class _AddCategoryModalState extends State<AddCategoryModal> {
                             letterSpacing: 0.5,
                           ),
                         ),
-                        Container(
-                          padding: const EdgeInsets.all(2),
-                          decoration: BoxDecoration(
-                            color: surfaceColor,
-                            borderRadius: BorderRadius.circular(100),
-                            border: Border.all(color: borderColor),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              GestureDetector(
-                                onTap: () =>
-                                    setState(() => _iconType = 'popular24'),
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 10, vertical: 4),
-                                  decoration: BoxDecoration(
-                                    color: _iconType == 'popular24'
-                                        ? previewTint
-                                        : Colors.transparent,
-                                    borderRadius: BorderRadius.circular(100),
-                                  ),
-                                  child: Text(
-                                    '24 Icon Nổi bật',
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w800,
-                                      color: _iconType == 'popular24'
-                                          ? Colors.white
-                                          : secondaryTextColor,
+                        const SizedBox(height: 8),
+                        SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          physics: const BouncingScrollPhysics(),
+                          child: Container(
+                            padding: const EdgeInsets.all(2),
+                            decoration: BoxDecoration(
+                              color: surfaceColor,
+                              borderRadius: BorderRadius.circular(100),
+                              border: Border.all(color: borderColor),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                for (final tabItem in const [
+                                  (id: 'vnbrands', label: 'Thương hiệu VN'),
+                                  (id: 'vndishes', label: 'Món ăn VN'),
+                                  (id: 'popular24', label: '24 Icon Nổi bật'),
+                                  (id: 'lucide', label: 'Web Icons'),
+                                  (id: 'emoji', label: 'Emoji'),
+                                ])
+                                  GestureDetector(
+                                    onTap: () {
+                                      HapticFeedback.selectionClick();
+                                      setState(() => _iconType = tabItem.id);
+                                    },
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 11, vertical: 5),
+                                      decoration: BoxDecoration(
+                                        color: _iconType == tabItem.id
+                                            ? previewTint
+                                            : Colors.transparent,
+                                        borderRadius:
+                                            BorderRadius.circular(100),
+                                      ),
+                                      child: Text(
+                                        tabItem.label,
+                                        style: TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: _iconType == tabItem.id
+                                              ? FontWeight.w800
+                                              : FontWeight.w700,
+                                          color: _iconType == tabItem.id
+                                              ? Colors.white
+                                              : secondaryTextColor,
+                                        ),
+                                      ),
                                     ),
                                   ),
-                                ),
-                              ),
-                              GestureDetector(
-                                onTap: () =>
-                                    setState(() => _iconType = 'lucide'),
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 10, vertical: 4),
-                                  decoration: BoxDecoration(
-                                    color: _iconType == 'lucide'
-                                        ? previewTint
-                                        : Colors.transparent,
-                                    borderRadius: BorderRadius.circular(100),
-                                  ),
-                                  child: Text(
-                                    'Web Icons',
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w700,
-                                      color: _iconType == 'lucide'
-                                          ? Colors.white
-                                          : secondaryTextColor,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              GestureDetector(
-                                onTap: () =>
-                                    setState(() => _iconType = 'emoji'),
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 10, vertical: 4),
-                                  decoration: BoxDecoration(
-                                    color: _iconType == 'emoji'
-                                        ? previewTint
-                                        : Colors.transparent,
-                                    borderRadius: BorderRadius.circular(100),
-                                  ),
-                                  child: Text(
-                                    'Emoji',
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w700,
-                                      color: _iconType == 'emoji'
-                                          ? Colors.white
-                                          : secondaryTextColor,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
                       ],
@@ -1761,6 +1738,233 @@ class _AddCategoryModalState extends State<AddCategoryModal> {
                               ),
                             ),
                           ],
+                        ),
+                      )
+                    else if (_iconType == 'vnbrands') ...[
+                      TextField(
+                        controller: _vnSearchController,
+                        style: TextStyle(fontSize: 13.5, color: textColor),
+                        decoration: InputDecoration(
+                          hintText: 'Tìm Shopee, Grab, Highlands, WinMart, CGV...',
+                          hintStyle: TextStyle(
+                              fontSize: 12.5, color: secondaryTextColor),
+                          prefixIcon: Icon(Icons.search_rounded,
+                              size: 18, color: secondaryTextColor),
+                          suffixIcon: _vnSearchController.text.isNotEmpty
+                              ? IconButton(
+                                  icon: Icon(Icons.close_rounded,
+                                      size: 16, color: secondaryTextColor),
+                                  onPressed: () =>
+                                      _vnSearchController.clear(),
+                                )
+                              : null,
+                          isDense: true,
+                          filled: true,
+                          fillColor: surfaceColor,
+                          contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 12, vertical: 10),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(14),
+                            borderSide: BorderSide(color: borderColor),
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(14),
+                            borderSide: BorderSide(color: borderColor),
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(14),
+                            borderSide: BorderSide(color: previewTint),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Builder(
+                        builder: (context) {
+                          final q = VnLogosRegistry.normalizeSearch(
+                              _vnSearchController.text);
+                          final items = q.isEmpty
+                              ? VnLogosRegistry.brands
+                              : VnLogosRegistry.brands.where((b) {
+                                  final hay = VnLogosRegistry.normalizeSearch(
+                                      '${b.name} ${b.vnId} ${b.category} ${b.aliases.join(' ')}');
+                                  return hay.contains(q);
+                                }).toList();
+                          if (items.isEmpty) {
+                            return Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 28),
+                              child: Center(
+                                child: Text(
+                                  'Không tìm thấy thương hiệu phù hợp',
+                                  style: TextStyle(
+                                      fontSize: 12.5,
+                                      color: secondaryTextColor),
+                                ),
+                              ),
+                            );
+                          }
+                          return SizedBox(
+                            height: 248,
+                            child: GridView.builder(
+                              physics: const BouncingScrollPhysics(),
+                              gridDelegate:
+                                  const SliverGridDelegateWithFixedCrossAxisCount(
+                                crossAxisCount: 4,
+                                mainAxisSpacing: 8,
+                                crossAxisSpacing: 8,
+                                childAspectRatio: 0.86,
+                              ),
+                              itemCount: items.length,
+                              itemBuilder: (context, idx) {
+                                final item = items[idx];
+                                final isSelected =
+                                    previewEmoji.toLowerCase() ==
+                                            item.id.toLowerCase() ||
+                                        previewEmoji.toLowerCase() ==
+                                            item.assetPath.toLowerCase();
+                                return GestureDetector(
+                                  onTap: () {
+                                    HapticFeedback.selectionClick();
+                                    setState(() {
+                                      _emojiController.text = item.id;
+                                      _color = item.colorHex;
+                                      if (_nameController.text.trim().isEmpty) {
+                                        _nameController.text = item.name;
+                                      }
+                                    });
+                                  },
+                                  child: AnimatedContainer(
+                                    duration: const Duration(milliseconds: 160),
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 4, vertical: 6),
+                                    decoration: BoxDecoration(
+                                      color: isSelected
+                                          ? previewTint.withValues(alpha: 0.16)
+                                          : surfaceColor,
+                                      borderRadius: BorderRadius.circular(14),
+                                      border: Border.all(
+                                        color: isSelected
+                                            ? previewTint
+                                            : borderColor,
+                                        width: isSelected ? 1.6 : 1,
+                                      ),
+                                    ),
+                                    child: Column(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        ClipOval(
+                                          child: Image.asset(
+                                            item.assetPath,
+                                            width: 38,
+                                            height: 38,
+                                            cacheWidth: 96,
+                                            cacheHeight: 96,
+                                            fit: BoxFit.cover,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 5),
+                                        Text(
+                                          item.name,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          textAlign: TextAlign.center,
+                                          style: TextStyle(
+                                            fontSize: 10,
+                                            fontWeight: isSelected
+                                                ? FontWeight.w800
+                                                : FontWeight.w600,
+                                            color: isSelected
+                                                ? previewTint
+                                                : textColor,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                          );
+                        },
+                      ),
+                    ] else if (_iconType == 'vndishes')
+                      SizedBox(
+                        height: 248,
+                        child: GridView.builder(
+                          physics: const BouncingScrollPhysics(),
+                          gridDelegate:
+                              const SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: 4,
+                            mainAxisSpacing: 8,
+                            crossAxisSpacing: 8,
+                            childAspectRatio: 0.86,
+                          ),
+                          itemCount: VnLogosRegistry.dishes.length,
+                          itemBuilder: (context, idx) {
+                            final item = VnLogosRegistry.dishes[idx];
+                            final isSelected = previewEmoji.toLowerCase() ==
+                                    item.id.toLowerCase() ||
+                                previewEmoji.toLowerCase() ==
+                                    item.assetPath.toLowerCase();
+                            return GestureDetector(
+                              onTap: () {
+                                HapticFeedback.selectionClick();
+                                setState(() {
+                                  _emojiController.text = item.id;
+                                  if (_nameController.text.trim().isEmpty) {
+                                    _nameController.text = item.name;
+                                  }
+                                });
+                              },
+                              child: AnimatedContainer(
+                                duration: const Duration(milliseconds: 160),
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 4, vertical: 6),
+                                decoration: BoxDecoration(
+                                  color: isSelected
+                                      ? previewTint.withValues(alpha: 0.16)
+                                      : surfaceColor,
+                                  borderRadius: BorderRadius.circular(14),
+                                  border: Border.all(
+                                    color:
+                                        isSelected ? previewTint : borderColor,
+                                    width: isSelected ? 1.6 : 1,
+                                  ),
+                                ),
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    ClipOval(
+                                      child: Image.asset(
+                                        item.assetPath,
+                                        width: 38,
+                                        height: 38,
+                                        cacheWidth: 96,
+                                        cacheHeight: 96,
+                                        fit: BoxFit.cover,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 5),
+                                    Text(
+                                      item.name,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      textAlign: TextAlign.center,
+                                      style: TextStyle(
+                                        fontSize: 10,
+                                        fontWeight: isSelected
+                                            ? FontWeight.w800
+                                            : FontWeight.w600,
+                                        color: isSelected
+                                            ? previewTint
+                                            : textColor,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            );
+                          },
                         ),
                       )
                     else if (_iconType == 'popular24')

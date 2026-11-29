@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
+import '../constants/vnlogos_registry.dart';
 
 final NumberFormat _vnd = NumberFormat('#,##0', 'vi_VN');
 
@@ -342,6 +343,9 @@ class CategoryIconHelper {
         raw.contains('/storage/')) {
       return null;
     }
+    if (raw.startsWith('/vnlogos/')) {
+      return 'assets${iconStr.trim()}';
+    }
     if (raw.startsWith('/icons/popular_24/')) {
       return 'assets${iconStr.trim()}';
     }
@@ -350,6 +354,11 @@ class CategoryIconHelper {
     }
     if (raw.startsWith('assets/')) {
       return iconStr.trim();
+    }
+    // Resolve vnlogos merchant brands & Vietnamese dishes first (brand-*, dish-*, exact name/alias)
+    final vnLogoAsset = VnLogosRegistry.resolveAssetPath(iconStr);
+    if (vnLogoAsset != null) {
+      return vnLogoAsset;
     }
     for (final p in popular24Icons) {
       if (raw == p.id || raw == '${p.id}.png' || raw == 'pop-${p.id}') {
@@ -361,6 +370,10 @@ class CategoryIconHelper {
     if (clean.startsWith('brand-')) clean = clean.substring(6);
     if (clean.startsWith('pop-')) clean = clean.substring(4);
     clean = clean.replaceAll(RegExp(r'[^a-z0-9]'), '');
+
+    // Prefer crisp vnlogos bank assets for all 38 Vietnamese banks in vnlogos
+    final vnBankPath = VnLogosRegistry.bankAssetPaths[clean];
+    if (vnBankPath != null) return vnBankPath;
 
     const assetMap = {
       // Popular 24 icons
@@ -388,94 +401,101 @@ class CategoryIconHelper {
       '22thenganhang': 'assets/icons/popular_24/22-the-ngan-hang.png',
       '23suachua': 'assets/icons/popular_24/23-sua-chua.png',
       '24dienthoai': 'assets/icons/popular_24/24-dien-thoai.png',
-      // Banks & E-wallets
-      'vcb': 'assets/banks/vcb.jpg',
-      'vietcombank': 'assets/banks/vcb.jpg',
-      'tcb': 'assets/banks/tcb.jpg',
-      'techcombank': 'assets/banks/tcb.jpg',
-      'mb': 'assets/banks/mbbank.jpg',
-      'mbbank': 'assets/banks/mbbank.jpg',
-      'vpb': 'assets/banks/vpb.jpg',
-      'vpbank': 'assets/banks/vpb.jpg',
-      'acb': 'assets/banks/acb.jpg',
-      'tpb': 'assets/banks/tpb.jpg',
-      'tpbank': 'assets/banks/tpb.jpg',
-      'bidv': 'assets/banks/bidv.jpg',
-      'ctg': 'assets/banks/vtb.jpg',
-      'vtb': 'assets/banks/vtb.jpg',
-      'vietinbank': 'assets/banks/vtb.jpg',
-      'vib': 'assets/banks/vib.jpg',
-      'stb': 'assets/banks/stb.jpg',
-      'sacombank': 'assets/banks/stb.jpg',
-      'shb': 'assets/banks/shb.jpg',
-      'hdb': 'assets/banks/hdb.jpg',
-      'hdbank': 'assets/banks/hdb.jpg',
-      'msb': 'assets/banks/msb.jpg',
-      'ocb': 'assets/banks/ocb.jpg',
-      'sea': 'assets/banks/sea.jpg',
-      'seabank': 'assets/banks/sea.jpg',
-      'eib': 'assets/banks/eib.jpg',
-      'eximbank': 'assets/banks/eib.jpg',
-      'agri': 'assets/banks/agri.jpg',
-      'agribank': 'assets/banks/agri.jpg',
-      'lpbank': 'assets/banks/lpbank.png',
-      'lpb': 'assets/banks/lpbank.png',
-      'lienvietpostbank': 'assets/banks/lpbank.png',
-      'namabank': 'assets/banks/namabank.png',
-      'nab': 'assets/banks/namabank.png',
-      'abbank': 'assets/banks/abbank.png',
-      'abb': 'assets/banks/abbank.png',
-      'pvcombank': 'assets/banks/pvcombank.png',
-      'pvc': 'assets/banks/pvcombank.png',
-      'bacabank': 'assets/banks/bacabank.png',
-      'bab': 'assets/banks/bacabank.png',
-      'bvbank': 'assets/banks/bvbank.png',
-      'vietcapitalbank': 'assets/banks/bvbank.png',
-      'digimi': 'assets/banks/bvbank.png',
-      'vietabank': 'assets/banks/vietabank.png',
-      'vab': 'assets/banks/vietabank.png',
-      'vietbank': 'assets/banks/vietbank.png',
-      'vbb': 'assets/banks/vietbank.png',
+      // Banks (vnlogos) & E-wallets
+      'vcb': 'assets/vnlogos/banks/vcb.png',
+      'vietcombank': 'assets/vnlogos/banks/vcb.png',
+      'tcb': 'assets/vnlogos/banks/tcb.png',
+      'techcombank': 'assets/vnlogos/banks/tcb.png',
+      'mb': 'assets/vnlogos/banks/mbb.png',
+      'mbb': 'assets/vnlogos/banks/mbb.png',
+      'mbbank': 'assets/vnlogos/banks/mbb.png',
+      'vpb': 'assets/vnlogos/banks/vpb.png',
+      'vpbank': 'assets/vnlogos/banks/vpb.png',
+      'acb': 'assets/vnlogos/banks/acb.png',
+      'tpb': 'assets/vnlogos/banks/tpb.png',
+      'tpbank': 'assets/vnlogos/banks/tpb.png',
+      'bidv': 'assets/vnlogos/banks/bidv.png',
+      'ctg': 'assets/vnlogos/banks/ctg.png',
+      'vtb': 'assets/vnlogos/banks/ctg.png',
+      'vietinbank': 'assets/vnlogos/banks/ctg.png',
+      'vib': 'assets/vnlogos/banks/vib.png',
+      'stb': 'assets/vnlogos/banks/stb.png',
+      'sacombank': 'assets/vnlogos/banks/stb.png',
+      'shb': 'assets/vnlogos/banks/shb.png',
+      'hdb': 'assets/vnlogos/banks/hdb.png',
+      'hdbank': 'assets/vnlogos/banks/hdb.png',
+      'msb': 'assets/vnlogos/banks/msb.png',
+      'ocb': 'assets/vnlogos/banks/ocb.png',
+      'sea': 'assets/vnlogos/banks/seab.png',
+      'seab': 'assets/vnlogos/banks/seab.png',
+      'seabank': 'assets/vnlogos/banks/seab.png',
+      'eib': 'assets/vnlogos/banks/eib.png',
+      'eximbank': 'assets/vnlogos/banks/eib.png',
+      'agri': 'assets/vnlogos/banks/agribank.png',
+      'agribank': 'assets/vnlogos/banks/agribank.png',
+      'lpbank': 'assets/vnlogos/banks/lpb.png',
+      'lpb': 'assets/vnlogos/banks/lpb.png',
+      'lienvietpostbank': 'assets/vnlogos/banks/lpb.png',
+      'namabank': 'assets/vnlogos/banks/nab.png',
+      'nab': 'assets/vnlogos/banks/nab.png',
+      'abbank': 'assets/vnlogos/banks/abb.png',
+      'abb': 'assets/vnlogos/banks/abb.png',
+      'pvcombank': 'assets/vnlogos/banks/pvcb.png',
+      'pvcb': 'assets/vnlogos/banks/pvcb.png',
+      'pvc': 'assets/vnlogos/banks/pvcb.png',
+      'bacabank': 'assets/vnlogos/banks/bab.png',
+      'bab': 'assets/vnlogos/banks/bab.png',
+      'bvbank': 'assets/vnlogos/banks/bvb.png',
+      'bvb': 'assets/vnlogos/banks/bvb.png',
+      'vietcapitalbank': 'assets/vnlogos/banks/bvb.png',
+      'digimi': 'assets/vnlogos/banks/bvb.png',
+      'vietabank': 'assets/vnlogos/banks/vab.png',
+      'vab': 'assets/vnlogos/banks/vab.png',
+      'vietbank': 'assets/vnlogos/banks/vbb.png',
+      'vbb': 'assets/vnlogos/banks/vbb.png',
       'ncb': 'assets/banks/ncb.png',
       'izimobile': 'assets/banks/ncb.png',
-      'kienlongbank': 'assets/banks/kienlongbank.png',
-      'klb': 'assets/banks/kienlongbank.png',
+      'kienlongbank': 'assets/vnlogos/banks/klb.png',
+      'klb': 'assets/vnlogos/banks/klb.png',
       'pgbank': 'assets/banks/pgbank.png',
       'pgb': 'assets/banks/pgbank.png',
       'saigonbank': 'assets/banks/saigonbank.png',
       'sgb': 'assets/banks/saigonbank.png',
-      'baovietbank': 'assets/banks/baovietbank.png',
-      'baoviet': 'assets/banks/baovietbank.png',
+      'baovietbank': 'assets/vnlogos/banks/bvbh.png',
+      'bvbh': 'assets/vnlogos/banks/bvbh.png',
+      'baoviet': 'assets/vnlogos/banks/bvbh.png',
       'gpbank': 'assets/banks/gpbank.png',
       'gpb': 'assets/banks/gpbank.png',
       'oceanbank': 'assets/banks/oceanbank.png',
       'mbv': 'assets/banks/oceanbank.png',
       'cbbank': 'assets/banks/cbbank.png',
       'cbb': 'assets/banks/cbbank.png',
-      'scb': 'assets/banks/scb.png',
+      'scb': 'assets/vnlogos/banks/scb.png',
       'coopbank': 'assets/banks/coopbank.png',
       'vbsp': 'assets/banks/vbsp.png',
       'vrb': 'assets/banks/vrb.png',
-      'ivb': 'assets/banks/ivb.png',
-      'indovinabank': 'assets/banks/ivb.png',
-      'cake': 'assets/banks/cake.jpg',
+      'ivb': 'assets/vnlogos/banks/ivb.png',
+      'indovinabank': 'assets/vnlogos/banks/ivb.png',
+      'cake': 'assets/vnlogos/banks/cake.png',
       'timo': 'assets/banks/timo.jpg',
       'tnex': 'assets/banks/tnex.png',
       'ubank': 'assets/banks/ubank.png',
       'liobank': 'assets/banks/liobank.png',
-      'vikki': 'assets/banks/vikki.png',
-      'dongabank': 'assets/banks/vikki.png',
-      'woori': 'assets/banks/wooribank.png',
-      'wooribank': 'assets/banks/wooribank.png',
-      'shinhan': 'assets/banks/shinhan.png',
-      'shinhanbank': 'assets/banks/shinhan.png',
-      'hsbc': 'assets/banks/hsbc.png',
-      'standardchartered': 'assets/banks/standardchartered.png',
-      'uob': 'assets/banks/uob.png',
-      'publicbank': 'assets/banks/publicbank.png',
+      'vikki': 'assets/vnlogos/banks/vikki.png',
+      'dongabank': 'assets/vnlogos/banks/vikki.png',
+      'woori': 'assets/vnlogos/banks/woori.png',
+      'wooribank': 'assets/vnlogos/banks/woori.png',
+      'shinhan': 'assets/vnlogos/banks/shinhan.png',
+      'shinhanbank': 'assets/vnlogos/banks/shinhan.png',
+      'hsbc': 'assets/vnlogos/banks/hsbc.png',
+      'sc': 'assets/vnlogos/banks/sc.png',
+      'standardchartered': 'assets/vnlogos/banks/sc.png',
+      'uob': 'assets/vnlogos/banks/uob.png',
+      'pbvn': 'assets/vnlogos/banks/pbvn.png',
+      'publicbank': 'assets/vnlogos/banks/pbvn.png',
       'hongleong': 'assets/banks/hongleong.png',
       'hongleongbank': 'assets/banks/hongleong.png',
-      'cimb': 'assets/banks/cimb.png',
+      'cimb': 'assets/vnlogos/banks/cimb.png',
       'kbank': 'assets/banks/kbank.png',
       'momo': 'assets/banks/momo.jpg',
       'zalo': 'assets/banks/zalo.jpg',
@@ -498,24 +518,24 @@ class CategoryIconHelper {
       'fecredit': 'assets/banks/fecredit.png',
       'hdsaison': 'assets/banks/hdsaison.png',
       'miraeasset': 'assets/banks/miraeasset.png',
-      'shopee': 'assets/banks/shopee.jpg',
-      'shopeemall': 'assets/banks/shopee.jpg',
-      'lazada': 'assets/banks/lazada.jpg',
-      'lazadamall': 'assets/banks/lazada.jpg',
-      'tiktok': 'assets/banks/tiktok.jpg',
-      'tiktokshop': 'assets/banks/tiktok.jpg',
-      'winmart': 'assets/banks/winmart.png',
-      'winmartplus': 'assets/banks/winmart.png',
-      'vinmart': 'assets/banks/winmart.png',
-      'vinmartplus': 'assets/banks/winmart.png',
+      'shopee': 'assets/vnlogos/brands/shopee.png',
+      'shopeemall': 'assets/vnlogos/brands/shopee.png',
+      'lazada': 'assets/vnlogos/brands/lazada.png',
+      'lazadamall': 'assets/vnlogos/brands/lazada.png',
+      'tiktok': 'assets/vnlogos/brands/tiktok-shop.png',
+      'tiktokshop': 'assets/vnlogos/brands/tiktok-shop.png',
+      'winmart': 'assets/vnlogos/brands/winmart.png',
+      'winmartplus': 'assets/vnlogos/brands/winmart.png',
+      'vinmart': 'assets/vnlogos/brands/winmart.png',
+      'vinmartplus': 'assets/vnlogos/brands/winmart.png',
     };
 
     if (assetMap.containsKey(clean)) return assetMap[clean];
-    if (clean.contains('shopee')) return 'assets/banks/shopee.jpg';
-    if (clean.contains('tiktok')) return 'assets/banks/tiktok.jpg';
-    if (clean.contains('lazada')) return 'assets/banks/lazada.jpg';
+    if (clean.contains('shopee')) return 'assets/vnlogos/brands/shopee.png';
+    if (clean.contains('tiktok')) return 'assets/vnlogos/brands/tiktok-shop.png';
+    if (clean.contains('lazada')) return 'assets/vnlogos/brands/lazada.png';
     if (clean.contains('winmart') || clean.contains('vinmart')) {
-      return 'assets/banks/winmart.png';
+      return 'assets/vnlogos/brands/winmart.png';
     }
 
     return null;

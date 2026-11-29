@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../state/theme_studio_controller.dart';
 import '../../state/more_provider.dart';
 import 'premium_widgets.dart';
+import '../constants/vnlogos_registry.dart';
 import '../utils/formatters.dart';
 import '../../domain/finance/transaction_member.dart';
 import '../../state/transaction_provider.dart';
@@ -137,138 +138,138 @@ class BankIconRegistry {
     BankBrand(
         code: 'vcb',
         name: 'Vietcombank',
-        color: Color(0xFF61A928),
-        assetPath: 'assets/banks/vcb.jpg'),
+        color: Color(0xFF00502C),
+        assetPath: 'assets/vnlogos/banks/vcb.png'),
     BankBrand(
         code: 'mbbank',
         name: 'MB BANK',
         color: Color(0xFF141ED2),
-        assetPath: 'assets/banks/mbbank.jpg'),
+        assetPath: 'assets/vnlogos/banks/mbb.png'),
     BankBrand(
         code: 'tcb',
         name: 'Techcombank',
-        color: Color(0xFFEA0029),
-        assetPath: 'assets/banks/tcb.jpg'),
+        color: Color(0xFFEC1C24),
+        assetPath: 'assets/vnlogos/banks/tcb.png'),
     BankBrand(
         code: 'bidv',
         name: 'BIDV',
-        color: Color(0xFF0F6F74),
-        assetPath: 'assets/banks/bidv.jpg'),
+        color: Color(0xFF075652),
+        assetPath: 'assets/vnlogos/banks/bidv.png'),
     BankBrand(
         code: 'vtb',
         name: 'VietinBank',
-        color: Color(0xFF00558F),
-        assetPath: 'assets/banks/vtb.jpg'),
+        color: Color(0xFF006095),
+        assetPath: 'assets/vnlogos/banks/ctg.png'),
     BankBrand(
         code: 'agri',
         name: 'Agribank',
-        color: Color(0xFFB3292C),
-        assetPath: 'assets/banks/agri.jpg'),
+        color: Color(0xFFAE1C3F),
+        assetPath: 'assets/vnlogos/banks/agribank.png'),
     BankBrand(
         code: 'acb',
         name: 'ACB',
-        color: Color(0xFF005EAF),
-        assetPath: 'assets/banks/acb.jpg'),
+        color: Color(0xFF0038A8),
+        assetPath: 'assets/vnlogos/banks/acb.png'),
     BankBrand(
         code: 'vpb',
         name: 'VPBank',
-        color: Color(0xFF00AF5A),
-        assetPath: 'assets/banks/vpb.jpg'),
+        color: Color(0xFF00B74F),
+        assetPath: 'assets/vnlogos/banks/vpb.png'),
     BankBrand(
         code: 'tpb',
         name: 'TPBank',
-        color: Color(0xFF8E2B88),
-        assetPath: 'assets/banks/tpb.jpg'),
+        color: Color(0xFF573380),
+        assetPath: 'assets/vnlogos/banks/tpb.png'),
     BankBrand(
         code: 'stb',
         name: 'Sacombank',
-        color: Color(0xFF00539E),
-        assetPath: 'assets/banks/stb.jpg'),
+        color: Color(0xFF0058A0),
+        assetPath: 'assets/vnlogos/banks/stb.png'),
     BankBrand(
         code: 'shb',
         name: 'SHB',
-        color: Color(0xFFF36F21),
-        assetPath: 'assets/banks/shb.jpg'),
+        color: Color(0xFFF7941D),
+        assetPath: 'assets/vnlogos/banks/shb.png'),
     BankBrand(
         code: 'hdb',
         name: 'HDBank',
-        color: Color(0xFFED1B24),
-        assetPath: 'assets/banks/hdb.jpg'),
+        color: Color(0xFFE21F26),
+        assetPath: 'assets/vnlogos/banks/hdb.png'),
     BankBrand(
         code: 'vib',
         name: 'VIB',
-        color: Color(0xFF005A9C),
-        assetPath: 'assets/banks/vib.jpg'),
+        color: Color(0xFF0066B3),
+        assetPath: 'assets/vnlogos/banks/vib.png'),
     BankBrand(
         code: 'msb',
         name: 'MSB',
-        color: Color(0xFFF47D22),
-        assetPath: 'assets/banks/msb.jpg'),
+        color: Color(0xFFE8312F),
+        assetPath: 'assets/vnlogos/banks/msb.png'),
     BankBrand(
         code: 'ocb',
         name: 'OCB',
-        color: Color(0xFF007A3E),
-        assetPath: 'assets/banks/ocb.jpg'),
+        color: Color(0xFF008C44),
+        assetPath: 'assets/vnlogos/banks/ocb.png'),
     BankBrand(
         code: 'sea',
         name: 'SeABank',
         color: Color(0xFFE31837),
-        assetPath: 'assets/banks/sea.jpg'),
+        assetPath: 'assets/vnlogos/banks/seab.png'),
     BankBrand(
         code: 'eib',
         name: 'Eximbank',
-        color: Color(0xFF005C9C),
-        assetPath: 'assets/banks/eib.jpg'),
+        color: Color(0xFF1E5AA8),
+        assetPath: 'assets/vnlogos/banks/eib.png'),
     BankBrand(
         code: 'ncb',
         name: 'NCB (Quốc Dân)',
-        color: Color(0xFF1D4ED8),
+        color: Color(0xFF0072BC),
         assetPath: 'assets/banks/ncb.png'),
     BankBrand(
         code: 'lpbank',
         name: 'LPBank',
-        color: Color(0xFF8B4513),
-        assetPath: 'assets/banks/lpbank.png'),
+        color: Color(0xFFF26F21),
+        assetPath: 'assets/vnlogos/banks/lpb.png'),
     BankBrand(
         code: 'namabank',
         name: 'Nam A Bank',
-        color: Color(0xFFEAB308),
-        assetPath: 'assets/banks/namabank.png'),
+        color: Color(0xFF004B93),
+        assetPath: 'assets/vnlogos/banks/nab.png'),
     BankBrand(
         code: 'abbank',
         name: 'ABBank',
-        color: Color(0xFF009DA5),
-        assetPath: 'assets/banks/abbank.png'),
+        color: Color(0xFF00A651),
+        assetPath: 'assets/vnlogos/banks/abb.png'),
     BankBrand(
         code: 'pvcombank',
         name: 'PVcomBank',
-        color: Color(0xFFF59E0B),
-        assetPath: 'assets/banks/pvcombank.png'),
+        color: Color(0xFF1C4E9D),
+        assetPath: 'assets/vnlogos/banks/pvcb.png'),
     BankBrand(
         code: 'bacabank',
         name: 'Bac A Bank',
-        color: Color(0xFF15803D),
-        assetPath: 'assets/banks/bacabank.png'),
+        color: Color(0xFF0B5394),
+        assetPath: 'assets/vnlogos/banks/bab.png'),
     BankBrand(
         code: 'bvbank',
         name: 'BVBank (Bản Việt)',
-        color: Color(0xFF004B8D),
-        assetPath: 'assets/banks/bvbank.png'),
+        color: Color(0xFF1E3A8A),
+        assetPath: 'assets/vnlogos/banks/bvb.png'),
     BankBrand(
         code: 'vietabank',
         name: 'VietABank',
-        color: Color(0xFF2563EB),
-        assetPath: 'assets/banks/vietabank.png'),
+        color: Color(0xFF003C82),
+        assetPath: 'assets/vnlogos/banks/vab.png'),
     BankBrand(
         code: 'vietbank',
         name: 'VietBank',
-        color: Color(0xFF0284C7),
-        assetPath: 'assets/banks/vietbank.png'),
+        color: Color(0xFF0E3C8C),
+        assetPath: 'assets/vnlogos/banks/vbb.png'),
     BankBrand(
         code: 'kienlongbank',
         name: 'KienlongBank',
-        color: Color(0xFF0D9488),
-        assetPath: 'assets/banks/kienlongbank.png'),
+        color: Color(0xFF1F5AA8),
+        assetPath: 'assets/vnlogos/banks/klb.png'),
     BankBrand(
         code: 'pgbank',
         name: 'PGBank',
@@ -282,8 +283,8 @@ class BankIconRegistry {
     BankBrand(
         code: 'baovietbank',
         name: 'BaoViet Bank',
-        color: Color(0xFF0284C7),
-        assetPath: 'assets/banks/baovietbank.png'),
+        color: Color(0xFF0067B1),
+        assetPath: 'assets/vnlogos/banks/bvbh.png'),
     BankBrand(
         code: 'gpbank',
         name: 'GPBank',
@@ -302,8 +303,8 @@ class BankIconRegistry {
     BankBrand(
         code: 'scb',
         name: 'SCB',
-        color: Color(0xFF1E40AF),
-        assetPath: 'assets/banks/scb.png'),
+        color: Color(0xFF0D3B8E),
+        assetPath: 'assets/vnlogos/banks/scb.png'),
     BankBrand(
         code: 'coopbank',
         name: 'Co-opBank',
@@ -322,13 +323,13 @@ class BankIconRegistry {
     BankBrand(
         code: 'ivb',
         name: 'Indovina Bank (IVB)',
-        color: Color(0xFF0F766E),
-        assetPath: 'assets/banks/ivb.png'),
+        color: Color(0xFF0B3D91),
+        assetPath: 'assets/vnlogos/banks/ivb.png'),
     BankBrand(
         code: 'cake',
         name: 'Cake by VPBank',
-        color: Color(0xFFF61F6E),
-        assetPath: 'assets/banks/cake.jpg'),
+        color: Color(0xFFFF4C97),
+        assetPath: 'assets/vnlogos/banks/cake.png'),
     BankBrand(
         code: 'timo',
         name: 'Timo Digital Bank',
@@ -352,38 +353,38 @@ class BankIconRegistry {
     BankBrand(
         code: 'vikki',
         name: 'Vikki Digital Bank',
-        color: Color(0xFF6366F1),
-        assetPath: 'assets/banks/vikki.png'),
+        color: Color(0xFF6A2BD9),
+        assetPath: 'assets/vnlogos/banks/vikki.png'),
     BankBrand(
         code: 'woori',
         name: 'Woori Bank',
         color: Color(0xFF0067AC),
-        assetPath: 'assets/banks/wooribank.png'),
+        assetPath: 'assets/vnlogos/banks/woori.png'),
     BankBrand(
         code: 'shinhan',
         name: 'Shinhan Bank',
         color: Color(0xFF0046FF),
-        assetPath: 'assets/banks/shinhan.png'),
+        assetPath: 'assets/vnlogos/banks/shinhan.png'),
     BankBrand(
         code: 'hsbc',
         name: 'HSBC',
         color: Color(0xFFDB0011),
-        assetPath: 'assets/banks/hsbc.png'),
+        assetPath: 'assets/vnlogos/banks/hsbc.png'),
     BankBrand(
         code: 'standardchartered',
         name: 'Standard Chartered',
-        color: Color(0xFF0072CE),
-        assetPath: 'assets/banks/standardchartered.png'),
+        color: Color(0xFF0473EA),
+        assetPath: 'assets/vnlogos/banks/sc.png'),
     BankBrand(
         code: 'uob',
         name: 'UOB',
-        color: Color(0xFF0033A0),
-        assetPath: 'assets/banks/uob.png'),
+        color: Color(0xFF0B3B8C),
+        assetPath: 'assets/vnlogos/banks/uob.png'),
     BankBrand(
         code: 'publicbank',
         name: 'Public Bank',
-        color: Color(0xFFD91E18),
-        assetPath: 'assets/banks/publicbank.png'),
+        color: Color(0xFFE21F26),
+        assetPath: 'assets/vnlogos/banks/pbvn.png'),
     BankBrand(
         code: 'hongleong',
         name: 'Hong Leong Bank',
@@ -392,8 +393,8 @@ class BankIconRegistry {
     BankBrand(
         code: 'cimb',
         name: 'CIMB',
-        color: Color(0xFFEC1D25),
-        assetPath: 'assets/banks/cimb.png'),
+        color: Color(0xFFEC1C24),
+        assetPath: 'assets/vnlogos/banks/cimb.png'),
     BankBrand(
         code: 'kbank',
         name: 'KBank',
@@ -637,11 +638,11 @@ class BankIconRegistry {
     if (clean == 'pvcb' || has('pvcombank')) return brands.firstWhere((b) => b.code == 'pvcombank');
     if (clean == 'bab' || has('bacabank')) return brands.firstWhere((b) => b.code == 'bacabank');
     if (clean == 'vab' || has('vietabank')) return brands.firstWhere((b) => b.code == 'vietabank');
+    if (clean == 'bvbh' || has('baoviet')) return brands.firstWhere((b) => b.code == 'baovietbank');
     if (clean == 'vbb' || has('vietbank')) return brands.firstWhere((b) => b.code == 'vietbank');
     if (clean == 'klb' || has('kienlong')) return brands.firstWhere((b) => b.code == 'kienlongbank');
     if (clean == 'pgb' || has('pgbank') || has('petrolimex')) return brands.firstWhere((b) => b.code == 'pgbank');
     if (clean == 'sgb' || has('saigonbank')) return brands.firstWhere((b) => b.code == 'saigonbank');
-    if (has('baoviet')) return brands.firstWhere((b) => b.code == 'baovietbank');
     if (clean == 'gpb' || has('gpbank')) return brands.firstWhere((b) => b.code == 'gpbank');
     if (clean == 'mbv' || has('oceanbank')) return brands.firstWhere((b) => b.code == 'oceanbank');
     if (clean == 'cbb' || has('cbbank')) return brands.firstWhere((b) => b.code == 'cbbank');
@@ -713,7 +714,9 @@ class BankIcon extends StatelessWidget {
         s.startsWith('http://') ||
         s.startsWith('https://') ||
         s.startsWith('//') ||
-        s.startsWith('assets/');
+        s.startsWith('assets/') ||
+        s.startsWith('/vnlogos/') ||
+        s.startsWith('/banks/');
   }
 
   @override
@@ -1323,27 +1326,33 @@ abstract final class TransactionVisuals {
           mId.contains('/storage/')) {
         return mId;
       }
-      // 2.2 Direct asset path
+      // 2.2 Direct asset path or web /vnlogos/ path
       if (mId.startsWith('assets/')) {
         return mId;
       }
+      if (mId.startsWith('/vnlogos/') || mId.startsWith('/banks/')) {
+        return 'assets$mId';
+      }
 
-      // 2.3 Asset mapping từ CategoryIconHelper
+      // 2.3 Asset mapping từ CategoryIconHelper & vnlogos (179 thương hiệu VN + 36 món ăn)
       final assetFromId = CategoryIconHelper.getAssetPath(mId);
       if (assetFromId != null) return assetFromId;
       final assetFromName = CategoryIconHelper.getAssetPath(mName);
       if (assetFromName != null) return assetFromName;
 
-      // 2.4 Khớp nhận diện thương hiệu phổ biến
+      // 2.4 Khớp nhận diện thương hiệu Việt Nam theo sao kê / tên nơi mua (vnlogos)
+      final matchedVnBrand = VnLogosRegistry.matchBrandInText('$mName $mId');
+      if (matchedVnBrand != null) return matchedVnBrand.assetPath;
+
       final searchTarget = '$mName $mId'.toLowerCase();
-      if (searchTarget.contains('shopee')) return 'assets/banks/shopee.jpg';
-      if (searchTarget.contains('tiktok')) return 'assets/banks/tiktok.jpg';
-      if (searchTarget.contains('lazada')) return 'assets/banks/lazada.jpg';
+      if (searchTarget.contains('shopee')) return 'assets/vnlogos/brands/shopee.png';
+      if (searchTarget.contains('tiktok')) return 'assets/vnlogos/brands/tiktok-shop.png';
+      if (searchTarget.contains('lazada')) return 'assets/vnlogos/brands/lazada.png';
       if (searchTarget.contains('winmart') || searchTarget.contains('vinmart')) {
-        return 'assets/banks/winmart.png';
+        return 'assets/vnlogos/brands/winmart.png';
       }
-      if (searchTarget.contains('tiki')) return 'shopping-bag';
-      if (searchTarget.contains('grab')) return 'car';
+      if (searchTarget.contains('tiki')) return 'assets/vnlogos/brands/tiki.png';
+      if (searchTarget.contains('grab')) return 'assets/vnlogos/brands/grab.png';
       if (searchTarget.contains('highlands') ||
           searchTarget.contains('phuclong') ||
           searchTarget.contains('starbucks') ||
