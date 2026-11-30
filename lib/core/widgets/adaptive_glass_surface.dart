@@ -35,7 +35,15 @@ class AdaptiveGlassSurface extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final studio = context.watch<ThemeStudioController?>();
+    final glassState = context.select<ThemeStudioController?, (bool, double, double, bool)>(
+      (s) => s == null
+          ? (false, 0.94, 0.0, false)
+          : (true, s.glassOpacity, s.glassBlur, s.cardBackdropBlur),
+    );
+    final hasStudio = glassState.$1;
+    final glassOpacity = glassState.$2;
+    final glassBlur = glassState.$3;
+    final cardBackdropBlur = glassState.$4;
     final dark = Theme.of(context).brightness == Brightness.dark;
     final insideModal = FinoraModalScope.isInsideModal(context);
     final box =
@@ -46,11 +54,11 @@ class AdaptiveGlassSurface extends StatelessWidget {
         box?.gradient == null &&
         ((base.r >= .90 && base.g >= .90 && base.b >= .90) ||
             (base.r < .30 && base.g < .30 && base.b < .30));
-    final fill = studio != null && neutral
+    final fill = hasStudio && neutral
         ? (dark ? const Color(0xFF142238) : Colors.white)
-            .withValues(alpha: insideModal ? 1.0 : studio.glassOpacity)
+            .withValues(alpha: insideModal ? 1.0 : glassOpacity)
         : base;
-    final effective = box != null && neutral && studio != null
+    final effective = box != null && neutral && hasStudio
         ? box.copyWith(color: fill)
         : decoration;
     Widget body = Container(
@@ -64,16 +72,14 @@ class AdaptiveGlassSurface extends StatelessWidget {
         constraints: constraints,
         clipBehavior: clipBehavior,
         child: child);
-    final blur = insideModal ? 0.0 : (studio?.glassBlur ?? 0).clamp(0.0, 18.0);
-    // Cheap glass by default: skip per-card BackdropFilter when card fill is
-    // mostly opaque (>= 0.75) unless the user explicitly opted into
-    // cardBackdropBlur. Preserves real blur when glassOpacity is dialed down
-    // (< 0.75) or cardBackdropBlur is enabled. Never blur inside modals.
+    final blur = insideModal ? 0.0 : glassBlur.clamp(0.0, 10.0);
+    // Performance-first glass: skip expensive per-card GPU BackdropFilter during
+    // scrolling unless the user explicitly enabled cardBackdropBlur with translucent fill.
     final wantsRealBlur = !insideModal &&
-        studio != null &&
-        ((studio.cardBackdropBlur && studio.glassOpacity < 1.0) ||
-            (studio.glassOpacity > 0.0 && studio.glassOpacity < 0.75));
-    if (neutral && blur > 0 && wantsRealBlur) {
+        hasStudio &&
+        ((cardBackdropBlur && glassOpacity < 1.0) ||
+            (glassOpacity > 0.0 && glassOpacity < 0.75));
+    if (neutral && blur > 0.1 && wantsRealBlur) {
       final radius = box?.borderRadius?.resolve(Directionality.of(context)) ??
           BorderRadius.zero;
       final filtered = BackdropFilter(

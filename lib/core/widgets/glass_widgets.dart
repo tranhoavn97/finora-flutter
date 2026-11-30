@@ -429,10 +429,10 @@ class GlassTopBar extends StatelessWidget implements PreferredSizeWidget {
   }) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final studio = Provider.of<ThemeStudioController?>(context, listen: true);
-    final customAlpha = (studio?.appBarOpacity ?? 0.68).clamp(0.0, 1.0);
-    final effectiveBlur = customAlpha <= 0.01
+    final customAlpha = (studio?.appBarOpacity ?? 0.94).clamp(0.0, 1.0);
+    final effectiveBlur = (customAlpha <= 0.01 || customAlpha >= 0.82)
         ? 0.0
-        : (studio?.appBarBlur ?? 16.0).clamp(0.0, 18.0);
+        : (studio?.appBarBlur ?? 0.0).clamp(0.0, 8.0);
     final primary = studio?.primaryColor ?? const Color(0xFF0F6E56);
     final radius = BorderRadius.circular(
       borderRadius ?? (studio?.cardCornerRadius.clamp(18.0, 26.0) ?? 22.0),

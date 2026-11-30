@@ -1680,12 +1680,12 @@ class BankIconAvatar extends StatelessWidget {
     // Generates a distinct gradient color based on the code to make fallback icons visually unique
     final gradients = [
       const LinearGradient(
-        colors: [Color(0xFF60A5FA), Color(0xFFC084FC)], // Blue -> Purple
+        colors: [Color(0xFF60A5FA), Color(0xFF0D9488)], // Blue -> Purple
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
       ),
       const LinearGradient(
-        colors: [Color(0xFFF472B6), Color(0xFFC084FC)], // Pink -> Purple
+        colors: [Color(0xFFF472B6), Color(0xFF0D9488)], // Pink -> Purple
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
       ),

@@ -260,16 +260,42 @@ class BankSyncService extends ChangeNotifier {
     }
 
     // 3. Merge cloud pending items (e.g., pasted or entered from Web) into the phone inbox.
+    // Auto-skip old promotional ads & live re-parse previously unrecognized items with upgraded parser!
     for (final doc in nextCloud.values) {
       if (!doc.isPending) continue;
+      final titleText = doc.title.isNotEmpty ? doc.title : doc.bankName;
+      final bodyText = doc.rawText.isNotEmpty ? doc.rawText : doc.note;
+      if (BankNotificationParser.isPromotionalOrIgnored(titleText, bodyText)) {
+        if (_pending.remove(doc.id) != null) changed = true;
+        if (_unrecognized.remove(doc.id) != null) changed = true;
+        if (!_isNonNativeId(doc.id)) {
+          nativeIdsToAck.add(doc.id);
+        }
+        continue;
+      }
+
       if (!_pending.containsKey(doc.id) && !_unrecognized.containsKey(doc.id)) {
         if (!_nativeSeenIds.contains(doc.id)) {
           _remoteOnlyIds.add(doc.id);
         }
+        if (doc.unrecognized || doc.amount <= 0 || doc.balanceAfter == null) {
+          final reparsed = BankNotificationParser.parse(
+            rawId: doc.id,
+            packageName: doc.packageName,
+            title: titleText,
+            text: bodyText,
+            timestampMs: doc.timestampMs,
+          );
+          if (reparsed != null && reparsed.amount > 0) {
+            _pending[doc.id] = reparsed;
+            changed = true;
+            continue;
+          }
+        }
         if (doc.unrecognized) {
           _unrecognized[doc.id] = (
-            title: doc.title.isNotEmpty ? doc.title : doc.bankName,
-            text: doc.rawText.isNotEmpty ? doc.rawText : doc.note,
+            title: titleText,
+            text: bodyText,
           );
           changed = true;
         } else {

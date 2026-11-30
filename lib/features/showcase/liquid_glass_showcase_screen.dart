@@ -60,7 +60,7 @@ class _LiquidGlassShowcaseScreenState extends State<LiquidGlassShowcaseScreen> {
                                 decoration: BoxDecoration(
                                   shape: BoxShape.circle,
                                   gradient: const LinearGradient(
-                                    colors: [Color(0xFF005FEA), Color(0xFF9333EA)],
+                                    colors: [Color(0xFF005FEA), Color(0xFF0D9488)],
                                   ),
                                   border: Border.all(
                                     color: Colors.white.withValues(alpha: 0.4),
@@ -305,7 +305,7 @@ class _LiquidGlassShowcaseScreenState extends State<LiquidGlassShowcaseScreen> {
                           _buildActionTile(
                             icon: Icons.swap_horiz_rounded,
                             label: "Swap",
-                            gradient: const [Color(0xFF9333EA), Color(0xFFC026D3)],
+                            gradient: const [Color(0xFF0D9488), Color(0xFFC026D3)],
                           ),
                           _buildActionTile(
                             icon: Icons.water_drop_rounded,
@@ -411,7 +411,7 @@ class _LiquidGlassShowcaseScreenState extends State<LiquidGlassShowcaseScreen> {
                               borderRadius: 24.0,
                               blurSigma: 26.0,
                               padding: const EdgeInsets.all(18.0),
-                              glowColor: const Color(0x229333EA),
+                              glowColor: const Color(0x220D9488),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
@@ -425,10 +425,10 @@ class _LiquidGlassShowcaseScreenState extends State<LiquidGlassShowcaseScreen> {
                                         decoration: BoxDecoration(
                                           borderRadius:
                                               BorderRadius.circular(10),
-                                          color: const Color(0xFF9333EA)
+                                          color: const Color(0xFF0D9488)
                                               .withValues(alpha: 0.2),
                                           border: Border.all(
-                                            color: const Color(0xFF9333EA)
+                                            color: const Color(0xFF0D9488)
                                                 .withValues(alpha: 0.4),
                                           ),
                                         ),

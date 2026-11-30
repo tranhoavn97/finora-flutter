@@ -35,6 +35,10 @@ void main() {
           'BIDV SmartBanking',
           'Bạn vừa đăng nhập thành công trên thiết bị mới lúc 14:20'
         ),
+        (
+          'TPBank',
+          "Gia tăng tài sản cùng trợ lý AI T'Fox! T'Fox AI giúp bạn phân tích & gợi ý nhanh hơn. 🎁 COMBO ƯU ĐÃI CHO KHÁCH HÀNG MỚI : ✨ Nhận 5.000 điểm Loyalty khi tải và sử dụng T'Fox AI 5 ngày liên tiếp ✨ Tặng 50.000 điểm Loyalty khi giao dịch chứng khoán từ 1 Triệu 👉 Tải TPS và trải nghiệm T'Fox AI ngay!"
+        ),
       ];
 
       for (final (title, body) in ads) {
@@ -80,6 +84,47 @@ void main() {
       expect(momo!.bankCode, 'momo');
       expect(momo.amount, 65000);
       expect(momo.balanceAfter, 1240000);
+
+      // Exact Techcombank credit card format from user screenshot
+      final tcb = BankNotificationParser.parse(
+        rawId: 'tcb_cc_1',
+        packageName: 'vn.com.techcombank.bb.app',
+        title: 'Techcombank',
+        text:
+            '- VND 726,060 Thẻ 4 .... .... 4842 Chi tiêu: - VND 726,060 vào 30/11/2026 lúc 14:23:02 tại Shopee... Hạn mức khả dụng: VND 17,390,518',
+      );
+      expect(tcb, isNotNull);
+      expect(tcb!.bankCode, 'techcombank');
+      expect(tcb.type, 'expense');
+      expect(tcb.amount, 726060);
+      expect(tcb.balanceAfter, 17390518);
+      expect(tcb.accountNumber, contains('4842'));
+      expect(
+        BankNotificationParser.isWalletAccountMatched('4842', tcb.accountNumber),
+        isTrue,
+      );
+
+      // Verify credit card limit sync reconciles currentDebt = creditLimit - availableLimit
+      const cc = Wallet(
+        id: 'cc_tcb',
+        name: 'TCB Visa',
+        type: 'credit_card',
+        accountNumber: '4842',
+        creditLimit: 20000000,
+        initialDebt: 1500000,
+        hasInitialDebt: true,
+        currentDebt: 1500000,
+      );
+      final ccPatch = WalletRepository.computeCreditCardLimitSyncPatch(
+        wallet: cc,
+        availableLimitAfter: 17390518,
+        txType: 'expense',
+        txAmount: 726060,
+        existingTransactions: const [],
+        allWallets: const [cc],
+      );
+      expect(ccPatch.currentDebt, 2609482);
+      expect(ccPatch.initialDebt + 726060, 2609482);
     });
   });
 

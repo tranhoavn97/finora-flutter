@@ -1213,8 +1213,8 @@ class _WealthHubScreenState extends State<WealthHubScreen> {
         );
       default:
         return (
-          primary: const Color(0xFF4338CA),
-          secondary: const Color(0xFF6366F1),
+          primary: const Color(0xFF0284C7),
+          secondary: const Color(0xFF0284C7),
           title: 'DÒNG TIỀN THÁNG',
         );
     }
@@ -3089,7 +3089,7 @@ class _WealthHubScreenState extends State<WealthHubScreen> {
         subtitle:
             'Cột giờ HH:mm bên trái nối hạt ngọc phát sáng & thẻ giao dịch',
         icon: Icons.timeline_rounded,
-        accent: const Color(0xFF8B5CF6),
+        accent: const Color(0xFF0D9488),
       ),
       (
         style: AppTransactionListStyle.magazineLedger,
@@ -3884,7 +3884,7 @@ class _WealthHubScreenState extends State<WealthHubScreen> {
           child: FinoraSegmentedTabs(
             labels: const ['Tất cả', 'Chi tiêu', 'Thu nhập', 'Chuyển khoản'],
             colors: const [
-              Color(0xFF4338CA),
+              Color(0xFF0284C7),
               Color(0xFFE11D48),
               Color(0xFF059669),
               Color(0xFF0284C7),

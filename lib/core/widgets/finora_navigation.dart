@@ -1387,52 +1387,52 @@ class _FinoraNavigationState extends State<FinoraNavigation> {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              // 1. Interactive iOS 27 Liquid Glass Dock Chassis with Press-Hold-Slide Magnification
+              // 1. Interactive Dock Chassis (RepaintBoundary + conditional blur only when enabled)
               Expanded(
-                child: AnimatedScale(
-                  scale: isDragging ? 1.032 : 1.0,
-                  duration: const Duration(milliseconds: 180),
-                  curve: Curves.easeOutBack,
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(100),
-                    child: BackdropFilter(
-                      filter:
-                          ImageFilter.blur(sigmaX: dockBlur, sigmaY: dockBlur),
-                      child: Container(
-                        height: 58,
-                        decoration: BoxDecoration(
-                          color: (dark
-                                  ? const Color(0xFF0F172A)
-                                  : Colors.white)
-                              .withValues(alpha: dockAlpha),
-                          borderRadius: BorderRadius.circular(100),
-                          border: Border.all(
-                            color: isDragging
-                                ? activeAccent.withValues(
-                                    alpha: dark ? 0.68 : 0.52)
-                                : (dark
-                                    ? Colors.white.withValues(alpha: 0.14)
-                                    : const Color(0xFFCBD5E1)
-                                        .withValues(alpha: 0.85)),
-                            width: isDragging ? 1.4 : 1.0,
-                          ),
-                          boxShadow: [
-                            BoxShadow(
+                child: RepaintBoundary(
+                  child: AnimatedScale(
+                    scale: isDragging ? 1.032 : 1.0,
+                    duration: const Duration(milliseconds: 180),
+                    curve: Curves.easeOutBack,
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(100),
+                      child: Builder(
+                        builder: (context) {
+                          final dockBox = Container(
+                            height: 58,
+                            decoration: BoxDecoration(
                               color: (dark
-                                      ? Colors.black
-                                      : const Color(0xFF0F172A))
-                                  .withValues(alpha: dark ? 0.36 : 0.07),
-                              blurRadius: 20,
-                              offset: const Offset(0, 7),
-                              spreadRadius: -2,
+                                      ? const Color(0xFF0F172A)
+                                      : Colors.white)
+                                  .withValues(alpha: dockAlpha),
+                              borderRadius: BorderRadius.circular(100),
+                              border: Border.all(
+                                color: isDragging
+                                    ? activeAccent.withValues(
+                                        alpha: dark ? 0.68 : 0.52)
+                                    : (dark
+                                        ? Colors.white.withValues(alpha: 0.14)
+                                        : const Color(0xFFCBD5E1)
+                                            .withValues(alpha: 0.85)),
+                                width: isDragging ? 1.4 : 1.0,
+                              ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: (dark
+                                          ? Colors.black
+                                          : const Color(0xFF0F172A))
+                                      .withValues(alpha: dark ? 0.32 : 0.06),
+                                  blurRadius: 14,
+                                  offset: const Offset(0, 5),
+                                  spreadRadius: -2,
+                                ),
+                              ],
                             ),
-                          ],
-                        ),
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 6, vertical: 5),
-                        child: LayoutBuilder(
-                          builder: (context, constraints) {
-                            final double innerWidth = constraints.maxWidth;
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 6, vertical: 5),
+                            child: LayoutBuilder(
+                              builder: (context, constraints) {
+                                final double innerWidth = constraints.maxWidth;
 
                             return Listener(
                               behavior: HitTestBehavior.translucent,
@@ -1468,6 +1468,17 @@ class _FinoraNavigationState extends State<FinoraNavigation> {
                             );
                           },
                         ),
+                          );
+                          return dockBlur > 0.1
+                              ? BackdropFilter(
+                                  filter: ImageFilter.blur(
+                                    sigmaX: dockBlur.clamp(0.0, 10.0),
+                                    sigmaY: dockBlur.clamp(0.0, 10.0),
+                                  ),
+                                  child: dockBox,
+                                )
+                              : dockBox;
+                        },
                       ),
                     ),
                   ),

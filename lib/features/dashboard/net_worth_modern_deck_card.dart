@@ -737,8 +737,8 @@ class _NetWorthModernDeckCardState extends State<NetWorthModernDeckCard> {
           child: _buildPastelActionItem(
             label: 'Sổ nợ',
             icon: LucideIcons.credit_card,
-            bgColor: const Color(0xFFEDE9FE),
-            iconColor: const Color(0xFF7C3AED),
+            bgColor: const Color(0xFFECFDF5),
+            iconColor: const Color(0xFF0D9488),
             isDark: isDark,
             onTap: () {
               if (widget.onViewLoans != null) {

@@ -93,7 +93,7 @@ class EqualizerBarsPainter extends CustomPainter {
   final Color primaryColor;
 
   const EqualizerBarsPainter({
-    this.primaryColor = const Color(0xFFC084FC),
+    this.primaryColor = const Color(0xFF0D9488),
   });
 
   @override
@@ -351,7 +351,7 @@ class PastelHorizonPainter extends CustomPainter {
         end: Alignment.bottomRight,
         colors: [
           const Color(0xFFC4B5FD).withValues(alpha: 0.45),
-          const Color(0xFFDDD6FE).withValues(alpha: 0.20),
+          const Color(0xFFECFDF5).withValues(alpha: 0.20),
         ],
       ).createShader(Rect.fromLTWH(0, 0, size.width, size.height));
     canvas.drawPath(path1, paint1);
@@ -395,7 +395,7 @@ class PastelHorizonPainter extends CustomPainter {
       ..shader = RadialGradient(
         colors: [
           const Color(0xFFFDE68A).withValues(alpha: 0.5),
-          const Color(0xFFDDD6FE).withValues(alpha: 0.0),
+          const Color(0xFFECFDF5).withValues(alpha: 0.0),
         ],
       ).createShader(Rect.fromCircle(center: sunCenter, radius: 28));
     canvas.drawCircle(sunCenter, 28, sunGlow);

@@ -302,9 +302,21 @@ class _BankTransactionPromptSheetState
   }
 
   bool _defaultSyncEnabledFor(Wallet? wallet) {
-    if (wallet == null || wallet.isCreditCard) return false;
+    if (wallet == null) return false;
     final endingBal =
         _parsedEndingBalance()?.toDouble() ?? widget.tx.balanceAfter;
+    if (wallet.isCreditCard) {
+      if (wallet.creditLimit <= 0 ||
+          endingBal == null ||
+          endingBal < 0 ||
+          endingBal > wallet.creditLimit) {
+        return false;
+      }
+      return BankNotificationParser.isWalletAccountMatched(
+        wallet.accountNumber,
+        widget.tx.accountNumber,
+      );
+    }
     final rawAmt =
         int.tryParse(_amountCtrl.text.replaceAll(RegExp(r'[^0-9]'), '')) ??
             widget.tx.amount.round();
@@ -1831,7 +1843,7 @@ class _BankTransactionPromptSheetState
         var applyBalanceSync = _syncBalanceToBank &&
             effectiveEndingBalance != null &&
             walletProv != null &&
-            !wallet.isCreditCard;
+            (!wallet.isCreditCard || wallet.creditLimit > 0);
 
         final existingTxsSnapshot = List<TransactionModel>.of(
           txProv.transactions.isNotEmpty
@@ -1840,7 +1852,7 @@ class _BankTransactionPromptSheetState
         );
         final allWalletsSnapshot =
             List<Wallet>.of(walletProv?.wallets ?? <Wallet>[wallet]);
-        final syncPatch = applyBalanceSync
+        final syncPatch = (applyBalanceSync && !wallet.isCreditCard)
             ? WalletRepository.computeBalanceSyncPatch(
                 wallet: wallet,
                 targetEndBalance: effectiveEndingBalance,
@@ -1850,6 +1862,17 @@ class _BankTransactionPromptSheetState
                 allWallets: allWalletsSnapshot,
               )
             : null;
+        final ccSyncPatch =
+            (applyBalanceSync && wallet.isCreditCard && wallet.creditLimit > 0)
+                ? WalletRepository.computeCreditCardLimitSyncPatch(
+                    wallet: wallet,
+                    availableLimitAfter: effectiveEndingBalance,
+                    txType: _selectedType,
+                    txAmount: rawAmount,
+                    existingTransactions: existingTxsSnapshot,
+                    allWallets: allWalletsSnapshot,
+                  )
+                : null;
 
         if (applyBalanceSync && syncPatch != null) {
           final targetEndBalance = effectiveEndingBalance;
@@ -1911,6 +1934,20 @@ class _BankTransactionPromptSheetState
                 wallet.id,
                 initialBalance: syncPatch.initialBalance,
                 balance: syncPatch.balance,
+              );
+              didSyncBalance = true;
+            } catch (_) {}
+          } else {
+            didSyncBalance = true;
+          }
+        } else if (applyBalanceSync && ccSyncPatch != null) {
+          if (ccSyncPatch.diff != 0 || !wallet.hasInitialDebt) {
+            try {
+              await walletProv!.reconcileCreditCardDebt(
+                widget.userId,
+                wallet.id,
+                initialDebt: ccSyncPatch.initialDebt,
+                currentDebt: ccSyncPatch.currentDebt,
               );
               didSyncBalance = true;
             } catch (_) {}
@@ -2616,6 +2653,39 @@ class _BankTransactionPromptSheetState
                                     ),
                                   ],
                                 ),
+                                if (selectedWallet != null &&
+                                    selectedWallet.isCreditCard &&
+                                    selectedWallet.creditLimit > 0 &&
+                                    (_parsedEndingBalance() ??
+                                            widget.tx.balanceAfter?.round()) !=
+                                        null) ...[
+                                  const SizedBox(height: 6),
+                                  Builder(
+                                    builder: (_) {
+                                      final availLimit =
+                                          _parsedEndingBalance() ??
+                                              widget.tx.balanceAfter!.round();
+                                      final targetDebt =
+                                          (selectedWallet.creditLimit -
+                                                  availLimit)
+                                              .clamp(0, 1 << 62);
+                                      return Text(
+                                        _syncBalanceToBank
+                                            ? 'Thẻ ${selectedWallet.name}: hạn mức khả dụng ${formatVND(availLimit)} → đồng bộ dư nợ thành ${formatVND(targetDebt)}.'
+                                            : 'Đang tắt đồng bộ hạn mức thẻ ${selectedWallet.name} (khả dụng ${formatVND(availLimit)}, dư nợ dự kiến ${formatVND(targetDebt)}).',
+                                        style: TextStyle(
+                                          fontSize: 10.5,
+                                          fontWeight: FontWeight.w600,
+                                          color: _syncBalanceToBank
+                                              ? const Color(0xFF059669)
+                                              : (isDark
+                                                  ? const Color(0xFF94A3B8)
+                                                  : const Color(0xFF64748B)),
+                                        ),
+                                      );
+                                    },
+                                  ),
+                                ],
                                 if (selectedWallet != null &&
                                     !selectedWallet.isCreditCard &&
                                     (_parsedEndingBalance() ??

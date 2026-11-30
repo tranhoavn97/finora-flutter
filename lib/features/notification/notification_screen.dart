@@ -668,7 +668,7 @@ class _ActivityTab extends StatelessWidget {
       return (icon: Icons.north_east_rounded, color: const Color(0xFFE11D48));
     }
     if (lower.contains('family') || lower.contains('member')) {
-      return (icon: Icons.people_alt_rounded, color: const Color(0xFF7C3AED));
+      return (icon: Icons.people_alt_rounded, color: const Color(0xFF0D9488));
     }
     if (lower.contains('goal') || lower.contains('saving')) {
       return (icon: Icons.savings_rounded, color: const Color(0xFF0284C7));

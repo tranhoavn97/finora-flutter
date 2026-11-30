@@ -186,7 +186,7 @@ class FinoraBankCardSurface extends StatelessWidget {
         return const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFF2563EB), Color(0xFF7C3AED), Color(0xFFDB2777), Color(0xFF06B6D4)],
+          colors: [Color(0xFF2563EB), Color(0xFF0D9488), Color(0xFFDB2777), Color(0xFF06B6D4)],
         );
       case AppCardSkinStyle.emeraldJade:
         return const LinearGradient(
@@ -821,7 +821,7 @@ class _CardMaterialTexturePainter extends CustomPainter {
           const Color(0xFFEC4899).withValues(alpha: 0.18),
           const Color(0xFF06B6D4).withValues(alpha: 0.18),
           const Color(0xFFFBBF24).withValues(alpha: 0.18),
-          const Color(0xFF8B5CF6).withValues(alpha: 0.18),
+          const Color(0xFF0D9488).withValues(alpha: 0.18),
         ],
         stops: const [0.0, 0.33, 0.66, 1.0],
       ).createShader(Rect.fromLTWH(0, 0, size.width, size.height));

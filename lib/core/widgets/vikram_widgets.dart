@@ -265,7 +265,7 @@ class SquircleActionTile extends StatelessWidget {
                   BoxShadow(
                     color: isDark
                         ? Colors.black.withOpacity(0.25)
-                        : const Color(0xFF4F46E5).withOpacity(0.06),
+                        : const Color(0xFF0284C7).withOpacity(0.06),
                     blurRadius: 16,
                     offset: const Offset(0, 6),
                   ),
@@ -522,10 +522,10 @@ class GlowPillButton extends StatelessWidget {
 
     switch (style) {
       case GlowButtonStyle.indigo:
-        gradientColors = [const Color(0xFF6366F1), const Color(0xFF4338CA)];
+        gradientColors = [const Color(0xFF0284C7), const Color(0xFF0284C7)];
         shadows = [
           BoxShadow(
-            color: const Color(0xFF4F46E5).withValues(alpha: 0.40),
+            color: const Color(0xFF0284C7).withValues(alpha: 0.40),
             blurRadius: 16,
             offset: const Offset(0, 6),
           ),
@@ -634,11 +634,11 @@ class VikramPillDropdown extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
         decoration: BoxDecoration(
-          color: const Color(0xFF4338CA),
+          color: const Color(0xFF0284C7),
           borderRadius: BorderRadius.circular(999),
           boxShadow: [
             BoxShadow(
-              color: const Color(0xFF4338CA).withValues(alpha: 0.35),
+              color: const Color(0xFF0284C7).withValues(alpha: 0.35),
               blurRadius: 10,
               offset: const Offset(0, 4),
             ),
@@ -743,7 +743,7 @@ class VikramToggleRow extends StatelessWidget {
             value: value,
             onChanged: onChanged,
             activeColor: Colors.white,
-            activeTrackColor: const Color(0xFF4338CA),
+            activeTrackColor: const Color(0xFF0284C7),
             inactiveThumbColor: Colors.white,
             inactiveTrackColor:
                 isDark ? const Color(0xFF334155) : const Color(0xFFCBD5E1),

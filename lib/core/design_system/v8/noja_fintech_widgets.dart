@@ -43,7 +43,7 @@ class NojaTopBar extends StatelessWidget {
             decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 gradient: const LinearGradient(
-                    colors: [Color(0xFF38BDF8), Color(0xFF6366F1)]),
+                    colors: [Color(0xFF38BDF8), Color(0xFF0284C7)]),
                 image: userPhotoUrl != null && userPhotoUrl!.isNotEmpty
                     ? DecorationImage(
                         image: NetworkImage(userPhotoUrl!), fit: BoxFit.cover)
@@ -147,7 +147,7 @@ class NojaBalanceHero extends StatelessWidget {
           ),
           boxShadow: [
             BoxShadow(
-              color: const Color(0xFF6366F1).withValues(alpha: .22),
+              color: const Color(0xFF0284C7).withValues(alpha: .22),
               blurRadius: 25,
               offset: const Offset(0, 12),
             )
@@ -317,7 +317,7 @@ class NojaBentoQuickActions extends StatelessWidget {
         Icons.swap_horiz_rounded,
         'Chuyển ví',
         onPayBillsTap,
-        const Color(0xFF6366F1)
+        const Color(0xFF0284C7)
       ),
       (
         Icons.account_balance_wallet_outlined,

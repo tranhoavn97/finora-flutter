@@ -940,8 +940,8 @@ class _WalletScreenState extends State<WalletScreen> {
               ? [const Color(0xFF280C42), const Color(0xFF170526)]
               : [const Color(0xFFFAF5FF), const Color(0xFFF3E8FF)],
           borderColor:
-              const Color(0xFFA855F7).withValues(alpha: isDark ? 0.38 : 0.45),
-          brandAccent: const Color(0xFF9333EA),
+              const Color(0xFF0D9488).withValues(alpha: isDark ? 0.38 : 0.45),
+          brandAccent: const Color(0xFF0D9488),
           badgeBg: isDark ? const Color(0xFF37105B) : Colors.white,
         );
       case 'gold':

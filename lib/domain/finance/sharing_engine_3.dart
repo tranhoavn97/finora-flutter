@@ -60,11 +60,11 @@ class SharingEngine3 {
     0xFF0284C7,
     0xFFE11D48,
     0xFF059669,
-    0xFF7C3AED,
+    0xFF0D9488,
     0xFFD97706,
     0xFF0891B2,
     0xFFDB2777,
-    0xFF4F46E5,
+    0xFF0284C7,
     0xFF16A34A,
     0xFFEA580C,
   ];

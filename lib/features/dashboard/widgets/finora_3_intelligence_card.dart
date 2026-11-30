@@ -35,12 +35,54 @@ class _Finora3IntelligenceCardState extends State<Finora3IntelligenceCard> {
   int _tab = 0; // 0 = AI 3.0 Intelligence, 1 = Gia đình & Chia tiền
   String _splitMode = 'equal';
 
+  List<Wallet>? _cachedWallets;
+  List<TransactionModel>? _cachedTxs;
+  List<FamilyMemberModel>? _cachedMembers;
+  String? _cachedSplitMode;
+  FinancialEngine3Snapshot? _cachedSnapshot;
+  FamilyFairSplitReport? _cachedFamilySplit;
+  List<FamilyActivityItem>? _cachedActivityFeed;
+
   static const _memberColors = [
     Color(0xFF10B981),
     Color(0xFF0EA5E9),
-    Color(0xFF8B5CF6),
+    Color(0xFF0D9488),
     Color(0xFFF59E0B),
   ];
+
+  void _ensureComputed(List<FamilyMemberModel> familyMembers) {
+    final sameLedger = identical(_cachedWallets, widget.wallets) &&
+        identical(_cachedTxs, widget.transactions);
+    if (!sameLedger || _cachedSnapshot == null) {
+      _cachedSnapshot = FinanceEngine3.buildSnapshot(
+        wallets: widget.wallets,
+        transactions: widget.transactions,
+      );
+    }
+    final sameFamily = sameLedger &&
+        identical(_cachedMembers, familyMembers) &&
+        _cachedSplitMode == _splitMode;
+    if (!sameFamily ||
+        _cachedFamilySplit == null ||
+        _cachedActivityFeed == null) {
+      _cachedFamilySplit = SharingEngine3.computeFamilySplitFromLedger(
+        transactions: widget.transactions,
+        wallets: widget.wallets,
+        familyMembers: familyMembers,
+        mode: _splitMode,
+      );
+      _cachedActivityFeed = SharingEngine3.buildActivityFeed(
+        transactions: widget.transactions,
+        wallets: widget.wallets,
+        familyMembers: familyMembers,
+        limit: 4,
+      );
+      _cachedMembers = familyMembers;
+      _cachedSplitMode = _splitMode;
+    }
+    _cachedWallets = widget.wallets;
+    _cachedTxs = widget.transactions;
+  }
 
   void _openOmnibar() {
     HapticFeedback.selectionClick();
@@ -59,22 +101,10 @@ class _Finora3IntelligenceCardState extends State<Finora3IntelligenceCard> {
         Provider.of<FamilyProvider?>(context, listen: true)?.members ??
             const <FamilyMemberModel>[];
 
-    final snapshot = FinanceEngine3.buildSnapshot(
-      wallets: widget.wallets,
-      transactions: widget.transactions,
-    );
-    final familySplit = SharingEngine3.computeFamilySplitFromLedger(
-      transactions: widget.transactions,
-      wallets: widget.wallets,
-      familyMembers: familyMembers,
-      mode: _splitMode,
-    );
-    final activityFeed = SharingEngine3.buildActivityFeed(
-      transactions: widget.transactions,
-      wallets: widget.wallets,
-      familyMembers: familyMembers,
-      limit: 4,
-    );
+    _ensureComputed(familyMembers);
+    final snapshot = _cachedSnapshot!;
+    final familySplit = _cachedFamilySplit!;
+    final activityFeed = _cachedActivityFeed!;
 
     final outerBg = isDark
         ? const [Color(0xFF0B1F1E), Color(0xFF0F172A)]
@@ -92,7 +122,8 @@ class _Finora3IntelligenceCardState extends State<Finora3IntelligenceCard> {
     final textMuted =
         isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
 
-    return Container(
+    return RepaintBoundary(
+      child: Container(
       margin: EdgeInsets.zero,
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
@@ -254,6 +285,7 @@ class _Finora3IntelligenceCardState extends State<Finora3IntelligenceCard> {
             ),
         ],
       ),
+    ),
     );
   }
 
@@ -645,17 +677,17 @@ class _Finora3IntelligenceCardState extends State<Finora3IntelligenceCard> {
               gradient: LinearGradient(
                 colors: isDark
                     ? [
-                        const Color(0xFF2E1065).withValues(alpha: 0.45),
-                        const Color(0xFF1E1B4B).withValues(alpha: 0.55),
+                        const Color(0xFF0A2229).withValues(alpha: 0.45),
+                        const Color(0xFF0A2229).withValues(alpha: 0.55),
                       ]
                     : [
-                        const Color(0xFFF5F3FF),
-                        const Color(0xFFEEF2FF),
+                        const Color(0xFFECFDF5),
+                        const Color(0xFFECFDF5),
                       ],
               ),
               borderRadius: BorderRadius.circular(18),
               border: Border.all(
-                color: const Color(0xFF8B5CF6).withValues(alpha: 0.28),
+                color: const Color(0xFF0D9488).withValues(alpha: 0.28),
               ),
             ),
             child: Column(
@@ -697,7 +729,7 @@ class _Finora3IntelligenceCardState extends State<Finora3IntelligenceCard> {
                       padding: const EdgeInsets.symmetric(
                           horizontal: 8, vertical: 4),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF7C3AED),
+                        color: const Color(0xFF0D9488),
                         borderRadius: BorderRadius.circular(100),
                       ),
                       child: Text(
@@ -717,12 +749,12 @@ class _Finora3IntelligenceCardState extends State<Finora3IntelligenceCard> {
                   child: LinearProgressIndicator(
                     minHeight: 4.5,
                     value: (bestCard.utilizationPercent / 100.0).clamp(0.03, 1.0),
-                    backgroundColor: const Color(0xFF8B5CF6)
+                    backgroundColor: const Color(0xFF0D9488)
                         .withValues(alpha: isDark ? 0.22 : 0.16),
                     valueColor: AlwaysStoppedAnimation<Color>(
                       bestCard.utilizationPercent >= 70
                           ? const Color(0xFFE11D48)
-                          : const Color(0xFF7C3AED),
+                          : const Color(0xFF0D9488),
                     ),
                   ),
                 ),

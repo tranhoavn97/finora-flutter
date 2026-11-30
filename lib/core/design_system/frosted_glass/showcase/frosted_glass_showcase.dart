@@ -109,7 +109,7 @@ class _FrostedGlassShowcaseScreenState
                 height: 180,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: const Color(0xFF6366F1).withValues(
+                  color: const Color(0xFF0284C7).withValues(
                     alpha: _isDarkPreview ? 0.30 : 0.15,
                   ),
                 ),

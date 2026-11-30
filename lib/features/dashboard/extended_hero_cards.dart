@@ -58,7 +58,7 @@ const List<FinoraHeroStyleMeta> kFinoraHeroStyleCatalog = [
     title: 'Mesh Horizon',
     subtitle: 'Lưới chuyển sắc đa tầng & 3 thẻ chỉ số nổi',
     isNew: true,
-    previewColors: [Color(0xFF4338CA), Color(0xFF0EA5E9)],
+    previewColors: [Color(0xFF0284C7), Color(0xFF0EA5E9)],
     icon: Icons.blur_on_rounded,
   ),
   FinoraHeroStyleMeta(
@@ -86,7 +86,7 @@ const List<FinoraHeroStyleMeta> kFinoraHeroStyleCatalog = [
     style: AppHeroCardStyle.spatialPrismOrbital,
     title: 'Spatial Orbital',
     subtitle: 'Quả cầu quỹ đạo 3D với hiệu ứng quang học',
-    previewColors: [Color(0xFF0284C7), Color(0xFF8B5CF6)],
+    previewColors: [Color(0xFF0284C7), Color(0xFF0D9488)],
     icon: Icons.public_rounded,
   ),
   FinoraHeroStyleMeta(
@@ -114,7 +114,7 @@ const List<FinoraHeroStyleMeta> kFinoraHeroStyleCatalog = [
     style: AppHeroCardStyle.liquidEnergySphere,
     title: 'Liquid Sphere',
     subtitle: 'Kính lỏng khúc xạ với khối năng lượng nổi',
-    previewColors: [Color(0xFF0891B2), Color(0xFF6366F1)],
+    previewColors: [Color(0xFF0891B2), Color(0xFF0284C7)],
     icon: Icons.water_drop_rounded,
   ),
 ];

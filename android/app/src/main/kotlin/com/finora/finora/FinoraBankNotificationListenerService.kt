@@ -629,17 +629,21 @@ class FinoraBankNotificationListenerService : NotificationListenerService() {
         )
 
         private val DIACRITICS_REGEX = Regex("\\p{InCombiningDiacriticalMarks}+")
-        private val SIGNED_AMOUNT_REGEX = Regex("(?<![\\d/.-])[+-]\\s*\\d[\\d.,\\s]*(?:vnd|d\\b|dong)?", RegexOption.IGNORE_CASE)
-        private val BALANCE_CLAUSE_REGEX = Regex("\\b(?:so\\s*du|sd\\s*[:=]|sd\\s+(?:kha\\s+dung|hien\\s+tai|cuoi|tk|tai\\s+khoan|vi|moi)|sdkd|sdtt|han\\s*muc\\s*con\\s*lai)\\b", RegexOption.IGNORE_CASE)
+        private val SIGNED_AMOUNT_REGEX = Regex("(?<![\\d/.-])[+-]\\s*(?:(?:vnd|vnđ|d)\\s+)?\\d[\\d.,\\s]*(?:vnd|d\\b|dong)?", RegexOption.IGNORE_CASE)
+        private val BALANCE_CLAUSE_REGEX = Regex("\\b(?:so\\s*du|sd\\s*[:=]|sd\\s+(?:kha\\s+dung|hien\\s+tai|cuoi|tk|tai\\s+khoan|vi|moi)|sdkd|sdtt|han\\s*muc\\s*(?:con\\s*lai|kha\\s*dung))\\b", RegexOption.IGNORE_CASE)
         private val PROMO_OR_NON_TX_REGEX = Regex(
             listOf(
                 "uu dai", "khuyen mai", "voucher", "ma giam gia", "giam ngay", "giam den",
                 "giam toi", "hoan den", "hoan ngay", "hoan toi", "hoan tien den", "hoan tien len den",
                 "tang ngay", "tang den", "tang toi", "qua tang", "nhan qua", "doi qua",
+                "combo uu dai", "khach hang moi", "diem loyalty", "loyalty", "tich diem", "diem thuong",
+                "tang\\s+\\d[\\d.,]*\\s*diem", "nhan\\s+\\d[\\d.,]*\\s*diem",
+                "gia tang tai san", "tro ly ai", "giao dich chung khoan", "soi chi so", "nam bat co hoi",
+                "tai ung dung", "tai app", "tai tps", "trai nghiem", "mo tai khoan ngay",
                 "co hoi trung", "trung thuong", "quay so", "vong quay", "mini game", "minigame",
                 "flash sale", "sieu sale", "deal hot", "san deal", "sieu hoi",
                 "mung sinh nhat", "chuc mung sinh nhat", "happy birthday",
-                "dac quyen", "tich diem", "diem thuong", "hang hoi vien",
+                "dac quyen", "hang hoi vien",
                 "mo the ngay", "mo the nhan", "phat hanh the", "nang han muc",
                 "vay nhanh", "vay tin chap", "vay tieu dung", "goi vay", "han muc vay",
                 "lai suat uu dai", "lai suat chi tu", "lai suat hap dan", "tra gop 0%",

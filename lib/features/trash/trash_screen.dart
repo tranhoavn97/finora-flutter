@@ -450,7 +450,7 @@ class _TrashScreenState extends State<TrashScreen> {
     final isSelected = _filter == key;
     final color = switch (key) {
       'transactions' => const Color(0xFFEF4444),
-      'wallets' => const Color(0xFF8B5CF6),
+      'wallets' => const Color(0xFF0D9488),
       'budgets' => const Color(0xFFF59E0B),
       'assets' => const Color(0xFF0EA5E9),
       'loans' => const Color(0xFFF43F5E),

@@ -220,7 +220,7 @@ class DashboardSummary extends StatelessWidget {
                         Row(
                           children: [
                             const Icon(Icons.show_chart_rounded,
-                                size: 14, color: Color(0xFF6366F1)),
+                                size: 14, color: Color(0xFF0284C7)),
                             const SizedBox(width: 4),
                             Flexible(
                               child: Text(

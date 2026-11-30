@@ -125,6 +125,27 @@ class WalletProvider extends ChangeNotifier {
     }
   }
 
+  Future<void> reconcileCreditCardDebt(
+    String userId,
+    String id, {
+    required int initialDebt,
+    required int currentDebt,
+  }) async {
+    try {
+      await _walletRepo.reconcileCreditCardDebt(
+        userId,
+        id,
+        initialDebt: initialDebt,
+        currentDebt: currentDebt,
+        familyId: _familyId,
+      );
+      _events.add('Đã đồng bộ hạn mức thẻ tín dụng chuẩn xác');
+    } catch (e) {
+      _events.add('Lỗi đồng bộ thẻ tín dụng');
+      rethrow;
+    }
+  }
+
   Future<void> reconcileWalletBalance(
     String userId,
     String id, {

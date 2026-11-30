@@ -844,7 +844,7 @@ class _FamilyScreenState extends State<LegacyFamilyScreen> {
                                       const Icon(
                                         Icons.admin_panel_settings_rounded,
                                         size: 19,
-                                        color: Color(0xFF8B5CF6),
+                                        color: Color(0xFF0D9488),
                                       ),
                                       const SizedBox(width: 8),
                                       Text(

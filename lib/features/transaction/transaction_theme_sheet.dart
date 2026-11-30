@@ -47,7 +47,7 @@ class _TransactionThemeModalContent extends StatelessWidget {
         '3. Trục Thời Gian',
         'Cột giờ HH:mm bên trái nối hạt ngọc phát sáng',
         Icons.timeline_rounded,
-        const Color(0xFF8B5CF6),
+        const Color(0xFF0D9488),
       ),
       (
         AppTransactionListStyle.magazineLedger,

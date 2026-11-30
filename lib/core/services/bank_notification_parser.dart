@@ -296,10 +296,10 @@ class BankNotificationParser {
           (m) => 'bd_tk_acct',
         );
 
-    // 1. Explicit Ending-Balance Keywords (Highest Confidence — e.g. SD khả dụng, SDKD, Số dư cuối, Số dư sau GD, Số dư thực tế, Số dư hiện tại, Số dư hiện có, Số dư ví, Số dư mới, Số dư TK tiết kiệm hiện tại)
-    // Supports optional "TK [tiết kiệm] <acct>" before or after keyword, and ":", "=", " - ", "la", or space separator, and optional "+" prefix on positive balance.
+    // 1. Explicit Ending-Balance Keywords (Highest Confidence — e.g. SD khả dụng, SDKD, Số dư cuối, Số dư sau GD, Số dư thực tế, Số dư hiện tại, Số dư hiện có, Số dư ví, Số dư mới, Hạn mức khả dụng: VND 17,390,518)
+    // Supports optional "TK [tiết kiệm] <acct>" before or after keyword, ":", "=", " - ", "la", or space separator, optional leading currency ("VND 17,390,518"), and optional "+" prefix on positive balance.
     final explicitMatches = RegExp(
-      r'\b(?:(?:so\s*du|sd)\s+(?:(?:(?:tk|tai\s*khoan|so|vi)(?:\s+(?:tiet\s+kiem|tich\s+luy|thanh\s+toan|tin\s+dung|momo|zalopay|shopeepay|vnpay))?(?:\s+[0-9a-zxX*.-]{3,24})?\s+)?(?:kha\s+dung|cuoi(?:\s+ky)?|sau\s+gd|sau\s+giao\s+dich|thuc\s+te|hien\s+tai|hien\s+co|con\s+lai|moi)|vi(?:\s+(?:momo|zalopay|shopeepay|vnpay))?)|sdkd|sdtt|sdc|available\s+balance|avail\s+bal|ending\s+balance|han\s*muc\s*(?:con\s*lai|kha\s*dung))(?:\s+(?:tk|tai\s*khoan|so|vi)(?:\s+(?:tiet\s+kiem|tich\s+luy|thanh\s+toan|tin\s+dung))?(?:\s+[0-9a-zxX*.-]{3,24})?)?\s*(?:[:=]|\s+-\s+|\bla\b|\s)\s*([+-]?\s*\d(?:[\d.,\s]*\d)?)\s*(?:vnd|d\b|dong)?',
+      r'\b(?:(?:so\s*du|sd)\s+(?:(?:(?:tk|tai\s*khoan|so|vi)(?:\s+(?:tiet\s+kiem|tich\s+luy|thanh\s+toan|tin\s+dung|momo|zalopay|shopeepay|vnpay))?(?:\s+[0-9a-zxX*.-]{3,24})?\s+)?(?:kha\s+dung|cuoi(?:\s+ky)?|sau\s+gd|sau\s+giao\s+dich|thuc\s+te|hien\s+tai|hien\s+co|con\s+lai|moi)|vi(?:\s+(?:momo|zalopay|shopeepay|vnpay))?)|sdkd|sdtt|sdc|available\s+balance|avail\s+bal|ending\s+balance|han\s*muc\s*(?:con\s*lai|kha\s*dung))(?:\s+(?:tk|tai\s*khoan|so|vi)(?:\s+(?:tiet\s+kiem|tich\s+luy|thanh\s+toan|tin\s+dung))?(?:\s+[0-9a-zxX*.-]{3,24})?)?\s*(?:[:=]|\s+-\s+|\bla\b|\s)\s*(?:(?:vnd|vnđ|d)\s+)?([+-]?\s*\d(?:[\d.,\s]*\d)?)\s*(?:vnd|d\b|dong)?',
       caseSensitive: false,
     ).allMatches(masked);
 
@@ -353,7 +353,7 @@ class BankNotificationParser {
 
     // 3. Generic "SD:" / "So du:" / "Balance:" patterns (take the LAST valid non-negative balance in the notification)
     final genericMatches = RegExp(
-      r'\b(?:sd|so\s*du|balance)\s*(?:[:=]|\s+-\s+|\bla\b|\s)\s*([+-]?\s*\d(?:[\d.,\s]*\d)?)\s*(?:vnd|d\b|dong)?',
+      r'\b(?:sd|so\s*du|balance)\s*(?:[:=]|\s+-\s+|\bla\b|\s)\s*(?:(?:vnd|vnđ|d)\s+)?([+-]?\s*\d(?:[\d.,\s]*\d)?)\s*(?:vnd|d\b|dong)?',
       caseSensitive: false,
     ).allMatches(masked);
 
@@ -1152,10 +1152,14 @@ class BankNotificationParser {
     r'uu dai|khuyen mai|voucher|ma giam gia|giam ngay|giam den|giam toi|'
     r'hoan den|hoan ngay|hoan toi|hoan tien den|hoan tien len den|'
     r'tang ngay|tang den|tang toi|qua tang|nhan qua|doi qua|'
+    r'combo uu dai|khach hang moi|diem loyalty|\bloyalty\b|tich diem|diem thuong|'
+    r'tang\s+\d[\d.,]*\s*diem|nhan\s+\d[\d.,]*\s*diem|'
+    r'gia tang tai san|tro ly ai|giao dich chung khoan|soi chi so|nam bat co hoi|'
+    r'tai ung dung|tai app|tai tps|trai nghiem|mo tai khoan ngay|'
     r'co hoi trung|trung thuong|quay so|vong quay|mini game|minigame|'
     r'flash sale|sieu sale|deal hot|san deal|sieu hoi|'
     r'mung sinh nhat|chuc mung sinh nhat|happy birthday|'
-    r'dac quyen|tich diem|diem thuong|hang hoi vien|'
+    r'dac quyen|hang hoi vien|'
     r'mo the ngay|mo the nhan|phat hanh the|nang han muc|'
     r'vay nhanh|vay tin chap|vay tieu dung|goi vay|han muc vay|'
     r'lai suat uu dai|lai suat chi tu|lai suat hap dan|tra gop 0%|'
@@ -1198,21 +1202,21 @@ class BankNotificationParser {
       return true;
     }
 
-    // 3. Explicit executed balance fluctuation (signed delta + ending balance)
+    // 3. Explicit executed balance fluctuation (signed delta + ending balance/limit)
     // overrides incidental promo words inside a user's transfer memo (ND: ...).
     final hasSignedDelta = RegExp(
-      r'(?<![\d/.-])[+-]\s*\d(?:[\d.,\s]*\d)?\s*(?:vnd|d\b|dong)?',
+      r'(?<![\d/.-])[+-]\s*(?:(?:vnd|d)\s+)?\d(?:[\d.,\s]*\d)?\s*(?:vnd|d\b|dong)?',
       caseSensitive: false,
     ).hasMatch(folded);
     final hasBalance = extractBalanceAfter(combined) != null;
     final hasExecutedFluctuation = (hasSignedDelta && hasBalance) ||
         (folded.contains('bien dong so du') && hasSignedDelta) ||
-        (RegExp(r'\bgd\s*[:=]?\s*[+-]\s*\d', caseSensitive: false)
+        (RegExp(r'\bgd\s*[:=]?\s*[+-]\s*(?:vnd\s+)?\d', caseSensitive: false)
                 .hasMatch(folded) &&
             hasBalance);
     if (hasExecutedFluctuation) return false;
 
-    // 4. Reject marketing / promo / loan / login / update notifications
+    // 4. Reject marketing / promo / loan / loyalty / login / update notifications
     if (_promoOrNoiseRegex.hasMatch(folded)) return true;
 
     return false;
@@ -1258,11 +1262,16 @@ class BankNotificationParser {
             r'(?<![\d/.-])([+-])\s*(\d(?:[\d.,\s]*\d)?)\s*(?:vnd|d\b|dong)(?![a-z])',
             caseSensitive: false)
         .firstMatch(amountTarget);
+    // Techcombank / international format: "- VND 726,060" or "+ VND 1,000,000"
+    final signedCurrencyPrefix = RegExp(
+            r'(?<![\d/.-])([+-])\s*(?:vnd|vnđ|dong)\s*(\d(?:[\d.,]*\d)?)',
+            caseSensitive: false)
+        .firstMatch(amountTarget);
     final signedBefore = RegExp(r'(?:vnd|d\b)\s*([+-])\s*(\d(?:[\d.,\s]*\d)?)',
             caseSensitive: false)
         .firstMatch(amountTarget);
     final signedContext = RegExp(
-            r'(?:gd|ps|bien dong|thay doi|sd|so du|tk|tai khoan|the)[^+\-\d]{0,35}([+-])\s*(\d[\d.,\s]{2,})',
+            r'(?:gd|ps|bien dong|thay doi|sd|so du|tk|tai khoan|the|chi tieu|thanh toan)[^+\-\d]{0,35}([+-])\s*(?:(?:vnd|d)\s+)?(\d[\d.,\s]{2,})',
             caseSensitive: false)
         .firstMatch(amountTarget);
     String? type;
@@ -1270,6 +1279,9 @@ class BankNotificationParser {
     if (signedAfter != null) {
       type = signedAfter.group(1) == '+' ? 'income' : 'expense';
       extractedAmount = parseAmount(signedAfter.group(2)!);
+    } else if (signedCurrencyPrefix != null) {
+      type = signedCurrencyPrefix.group(1) == '+' ? 'income' : 'expense';
+      extractedAmount = parseAmount(signedCurrencyPrefix.group(2)!);
     } else if (signedBefore != null) {
       type = signedBefore.group(1) == '+' ? 'income' : 'expense';
       extractedAmount = parseAmount(signedBefore.group(2)!);
@@ -1278,8 +1290,9 @@ class BankNotificationParser {
       extractedAmount = parseAmount(signedContext.group(2)!);
     } else {
       // Bank debit/credit, credit card swipe, or Shopee/TikTok order wording before the transaction amount.
+      // Requires explicit currency BEFORE ("VND 726,060") OR AFTER ("726,060 VND") so raw account numbers never match.
       final directed = RegExp(
-        r'(ghi co|bao co|nhan duoc|nhan tien|tien vao|cong|tang|credited|hoan tien|ghi no|bao no|thanh toan|chi tieu|giao dich the|gd the|da dung|spent|charged|da chuyen|chuyen khoan|chuyen tien|rut tien|tru|giam|debited|dat don|don hang|mua hang|tong tien|so tien)[^0-9]{0,35}?(\d(?:[\d.,\s]*\d)?)\s*(?:vnd|d\b|dong)(?![a-z])',
+        r'(ghi co|bao co|nhan duoc|nhan tien|tien vao|cong|tang|credited|hoan tien|ghi no|bao no|thanh toan|chi tieu|giao dich the|gd the|da dung|spent|charged|da chuyen|chuyen khoan|chuyen tien|rut tien|tru|giam|debited|dat don|don hang|mua hang|tong tien|so tien)[^0-9]{0,35}?(?:(?:vnd|dong)\s+(\d(?:[\d.,]*\d)?)|(\d(?:[\d.,\s]*\d)?)\s*(?:vnd|d\b|dong)(?![a-z]))',
         caseSensitive: false,
       ).firstMatch(amountTarget);
       if (directed != null) {
@@ -1289,7 +1302,7 @@ class BankNotificationParser {
                 .hasMatch(directed.group(1)!)
             ? 'income'
             : 'expense';
-        extractedAmount = parseAmount(directed.group(2)!);
+        extractedAmount = parseAmount((directed.group(2) ?? directed.group(3))!);
       }
     }
     if (type == null ||
@@ -1365,7 +1378,7 @@ class BankNotificationParser {
         )
         .replaceAll(
           RegExp(
-            r'\b(?:(?:so\s*du|sd)\s+(?:(?:(?:tk|tai\s*khoan|so)(?:\s+(?:tiet\s+kiem|tich\s+luy|thanh\s+toan|tin\s+dung))?(?:\s+[0-9a-zxX*.-]{3,24})?\s+)?(?:kha\s+dung|cuoi(?:\s+ky)?|sau\s+gd|sau\s+giao\s+dich|thuc\s+te|hien\s+tai|hien\s+co|con\s+lai|moi))|sdkd|sdtt|sdc|available\s+balance|avail\s+bal|ending\s+balance|han\s*muc\s*(?:con\s*lai|kha\s*dung))(?:\s+(?:tk|tai\s*khoan|so)(?:\s+(?:tiet\s+kiem|tich\s+luy|thanh\s+toan|tin\s+dung))?(?:\s+[0-9a-zxX*.-]{3,24})?)?\s*(?:[:=]|\s+-\s+|\bla\b|\s)\s*[+]?\s*\d[\d.,\s]*(?:vnd|d\b|dong)?',
+            r'\b(?:(?:so\s*du|sd)\s+(?:(?:(?:tk|tai\s*khoan|so|vi)(?:\s+(?:tiet\s+kiem|tich\s+luy|thanh\s+toan|tin\s+dung))?(?:\s+[0-9a-zxX*.-]{3,24})?\s+)?(?:kha\s+dung|cuoi(?:\s+ky)?|sau\s+gd|sau\s+giao\s+dich|thuc\s+te|hien\s+tai|hien\s+co|con\s+lai|moi)|vi)|sdkd|sdtt|sdc|available\s+balance|avail\s+bal|ending\s+balance|han\s*muc\s*(?:con\s*lai|kha\s*dung))(?:\s+(?:tk|tai\s*khoan|so|vi)(?:\s+(?:tiet\s+kiem|tich\s+luy|thanh\s+toan|tin\s+dung))?(?:\s+[0-9a-zxX*.-]{3,24})?)?\s*(?:[:=]|\s+-\s+|\bla\b|\s)\s*(?:(?:vnd|vnđ|d)\s+)?[+]?\s*\d[\d.,\s]*(?:vnd|d\b|dong)?',
             caseSensitive: false,
           ),
           ' ',
@@ -1422,8 +1435,23 @@ class BankNotificationParser {
     return true;
   }
 
-  /// Extract bank/savings account number without mistaking formatted money amounts for account numbers.
+  /// Extract bank/savings/card account number without mistaking formatted money amounts for account numbers.
   static String? extractAccountNumber(String combined) {
+    // 1. Spaced masked credit card format (e.g., "Thẻ 4 .... .... 4842", "Card 4123 **** **** 4842")
+    final spacedCard = RegExp(
+      r'(?:the|Thẻ|Card)\s*(?:tín dụng|tin dung|td|ghi nợ|ghi no)?\s*[:#-]?\s*([0-9][0-9xX*.\s-]{4,24}[0-9])(?!\s*(?:vnd|đ|₫|d\b|dong\b))',
+      caseSensitive: false,
+    ).firstMatch(combined);
+    if (spacedCard != null) {
+      final raw = (spacedCard.group(1) ?? '').trim();
+      final compact = raw.replaceAll(RegExp(r'\s+'), '');
+      if (RegExp(r'[xX*.]').hasMatch(compact) &&
+          !RegExp(r'^\d{1,3}(?:\.\d{3})+$').hasMatch(compact)) {
+        final digits = compact.replaceAll(RegExp(r'\D'), '');
+        if (digits.length >= 4) return compact;
+      }
+    }
+
     final matches = RegExp(
       r'(?:TK|tai khoan|Tài khoản|STK|sổ tiết kiệm|so tiet kiem|the|Thẻ|Card)\s*(?:thanh toán|thanh toan|tt|tín dụng|tin dung|td|tiết kiệm|tiet kiem|tích lũy|tich luy)?\s*[:#-]?\s*([0-9xX*.]{3,24})(?![0-9xX*.,])(?!\s*(?:vnd|đ|₫|d\b|dong\b))',
       caseSensitive: false,

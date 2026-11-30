@@ -2267,7 +2267,7 @@ class _AddCategoryModalState extends State<AddCategoryModal> {
         colors: const [
           Color(0xFF2563EB),
           Color(0xFF059669),
-          Color(0xFF8B5CF6),
+          Color(0xFF0D9488),
           Color(0xFF3861FB)
         ],
         onChanged: (index) {

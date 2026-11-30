@@ -1135,7 +1135,7 @@ class _FinoraHomeWidgetCardState extends State<FinoraHomeWidgetCard> {
         ),
         _notifSwitchRow(
           icon: Icons.visibility_outlined,
-          iconColor: const Color(0xFF8B5CF6),
+          iconColor: const Color(0xFF0D9488),
           title: 'Hiển thị rõ số tiền trên thông báo',
           subtitle: 'Tắt để che số tiền riêng tư ngoài màn hình khóa',
           value: prefs.notifyShowAmount,
@@ -1321,7 +1321,7 @@ class _FinoraHomeWidgetCardState extends State<FinoraHomeWidgetCard> {
     final isLightGlass = prefs.isLightGlass;
     final wallpaperColors = isLightGlass
         ? const [Color(0xFFBFDBFE), Color(0xFFD1FAE5), Color(0xFFFEF3C7)]
-        : const [Color(0xFF1E3A5F), Color(0xFF0F4C5C), Color(0xFF312E81)];
+        : const [Color(0xFF1E3A5F), Color(0xFF0F4C5C), Color(0xFF0A2229)];
 
     final glassColors = switch (prefs.glassStyle) {
       'glass_crystal' => const [

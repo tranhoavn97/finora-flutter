@@ -146,6 +146,98 @@ class WalletRepository {
     );
   }
 
+  /// Explicitly reconciles a credit card wallet to a verified remaining
+  /// available credit limit (`targetDebt = max(0, creditLimit - availableLimit)`),
+  /// persisting `initialDebt`, `rawInitialDebt`, `currentDebt`, and `usedAmount`.
+  Future<void> reconcileCreditCardDebt(
+    String userId,
+    String walletId, {
+    required int initialDebt,
+    required int currentDebt,
+    String? familyId,
+  }) async {
+    await SupabaseBridge.saveUserDocument(
+      userId: userId,
+      collection: 'wallets',
+      documentId: walletId,
+      data: {
+        'initialDebt': initialDebt,
+        'rawInitialDebt': initialDebt,
+        'currentDebt': currentDebt,
+        'usedAmount': currentDebt,
+        'updatedAt': DateTime.now().toUtc().toIso8601String(),
+      },
+    );
+  }
+
+  /// Computes exact credit-card debt sync patch from remaining available credit
+  /// limit reported by a bank notification ("Hạn mức khả dụng: VND 17,390,518").
+  static ({int initialDebt, int currentDebt, int expectedDebtAfter, int diff})
+      computeCreditCardLimitSyncPatch({
+    required Wallet wallet,
+    required int availableLimitAfter,
+    required String txType,
+    required int txAmount,
+    required List<TransactionModel> existingTransactions,
+    required List<Wallet> allWallets,
+  }) {
+    final normalizedType = normalizeTransactionType(txType);
+    final int txDebtDelta;
+    if (normalizedType == 'balance_only') {
+      txDebtDelta = 0;
+    } else if (normalizedType == 'income' ||
+        normalizedType == 'borrowing' ||
+        normalizedType == 'loan_repayment_received') {
+      txDebtDelta = -txAmount;
+    } else {
+      txDebtDelta = txAmount;
+    }
+
+    final targetDebt = (wallet.creditLimit - availableLimitAfter).clamp(0, 1 << 62);
+    final pool = allWallets.any((w) => w.id == wallet.id)
+        ? allWallets
+        : [...allWallets, wallet];
+    final computedPool = computeWalletsWithBalances(pool, existingTransactions);
+    final liveWallet = computedPool.firstWhere(
+      (w) => w.id == wallet.id,
+      orElse: () => wallet,
+    );
+    final expectedDebtAfter =
+        (liveWallet.currentDebt + txDebtDelta).clamp(0, 1 << 62);
+    final diff = targetDebt - expectedDebtAfter;
+
+    final zeroBaselinePool = pool
+        .map((w) => w.id == wallet.id
+            ? Wallet(
+                id: w.id,
+                name: w.name,
+                type: w.type,
+                owner: w.owner,
+                ownerName: w.ownerName,
+                hasExplicitOwner: w.hasExplicitOwner,
+                hasExplicitOwnerName: w.hasExplicitOwnerName,
+                creditLimit: w.creditLimit,
+                initialDebt: 0,
+                hasInitialDebt: true,
+                currentDebt: 0,
+              )
+            : w)
+        .toList();
+    final zeroComputed =
+        computeWalletsWithBalances(zeroBaselinePool, existingTransactions);
+    final existingDebtDelta = zeroComputed
+        .firstWhere((w) => w.id == wallet.id, orElse: () => zeroBaselinePool.first)
+        .currentDebt;
+
+    final newInitialDebt = targetDebt - (existingDebtDelta + txDebtDelta);
+    return (
+      initialDebt: newInitialDebt,
+      currentDebt: targetDebt,
+      expectedDebtAfter: expectedDebtAfter,
+      diff: diff,
+    );
+  }
+
   /// Explicitly reconciles a cash/bank wallet to a verified real-world balance
   /// (e.g. from a bank notification `balanceAfter` or manual balance calibration),
   /// persisting `initialBalance`, `rawInitialBalance`, and `balance` atomically

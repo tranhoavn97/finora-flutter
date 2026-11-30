@@ -981,7 +981,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 : [
                     const Color(0xFF38BDF8)
                         .withValues(alpha: isDark ? 0.24 : 0.11),
-                    const Color(0xFF818CF8)
+                    const Color(0xFF0284C7)
                         .withValues(alpha: isDark ? 0.20 : 0.08),
                   ];
 
@@ -1018,7 +1018,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         const Color(0xFF0C162E)),
                     const Color(0xFF060914),
                     Color.alphaBlend(
-                        const Color(0xFF8B5CF6).withValues(alpha: 0.18),
+                        const Color(0xFF0D9488).withValues(alpha: 0.18),
                         const Color(0xFF04060E)),
                   ]
                 : [
@@ -1236,7 +1236,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       shape: BoxShape.circle,
                       gradient: RadialGradient(
                         colors: [
-                          const Color(0xFF8B5CF6)
+                          const Color(0xFF0D9488)
                               .withValues(alpha: isDark ? 0.16 : 0.08),
                           Colors.transparent,
                         ],
@@ -1791,7 +1791,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 child: _buildTitaniumActionSlot(
                   label: 'Tài sản',
                   icon: Icons.account_balance_wallet_rounded,
-                  iconColor: const Color(0xFF7C3AED),
+                  iconColor: const Color(0xFF0D9488),
                   isDark: isDark,
                   onTap: () {
                     if (widget.onViewWallets != null) {
@@ -2487,7 +2487,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     ? const Color(0xFF00E5FF)
                     : (index == 1
                         ? const Color(0xFF38BDF8)
-                        : const Color(0xFF818CF8)),
+                        : const Color(0xFF0284C7)),
                 boxShadow: [
                   BoxShadow(
                     color: index == 0
@@ -3758,7 +3758,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       const Color(0xFF0D9488), // Forest Teal
       const Color(0xFF2563EB), // Royal Sapphire
       const Color(0xFFF59E0B), // Warm Amber
-      const Color(0xFF8B5CF6), // Rich Violet
+      const Color(0xFF0D9488), // Rich Violet
       const Color(0xFF06B6D4), // Sky Cyan
     ];
 

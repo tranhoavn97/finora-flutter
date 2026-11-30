@@ -138,7 +138,7 @@ enum AppButtonColorMode {
   paletteSync, // Đồng bộ theo Palette nền (Mặc định)
   emeraldWealth, // Xanh Lục Bảo Thịnh Vượng (0xFF10B981)
   oceanicSapphire, // Lam Sapphire Đại Dương (0xFF005FEA)
-  amethystRoyal, // Tím Thạch Anh Hoàng Gia (0xFF8B5CF6)
+  amethystRoyal, // Ngọc Bích Hoàng Gia (0xFF0D9488)
   sunsetCoral, // Cam San Hô Năng Động (0xFFF97316)
   cyberNeonPink, // Hồng Cyberpunk Neon (0xFFEC4899)
   obsidianGold, // Vàng Kim Obsidian VIP (0xFFF59E0B)
@@ -298,7 +298,7 @@ enum AppCardSkinStyle {
   deepOcean, // Xanh thẳm đại dương Deep Ocean
   emeraldJade, // Ngọc bích thượng lưu Emerald Jade
   roseGoldRuby, // Vàng hồng Ruby quý phái
-  cyberNeon, // Tím điện tử công nghệ Cyberpunk
+  cyberNeon, // Ngọc lam công nghệ công nghệ Cyberpunk
   titaniumFrost, // Titan bạc băng giá tối giản
   whiteCeramic, // Gốm sứ trắng tinh khiết Apple Card
   cyberGlass, // Kính mờ Cyberpunk vi mạch đồng phát quang
@@ -1141,7 +1141,7 @@ class ThemeStudioController extends ChangeNotifier {
       style: AppCardSkinStyle.diamondHologram,
       title: 'Pha Lê Hologram',
       subtitle: 'Cầu vồng quang học đa sắc tương lai',
-      colors: [Color(0xFF2563EB), Color(0xFF7C3AED), Color(0xFFDB2777)],
+      colors: [Color(0xFF2563EB), Color(0xFF0D9488), Color(0xFFDB2777)],
       icon: Icons.auto_awesome_rounded,
     ),
     CardSkinMeta(
@@ -1284,8 +1284,8 @@ class ThemeStudioController extends ChangeNotifier {
   CardShadowIntensity _shadowIntensity = CardShadowIntensity.soft;
   bool _showAiInsight = true;
   bool _showQuickLog = true;
-  double _glassOpacity = 0.88;
-  double _glassBlur = 20.0;
+  double _glassOpacity = 0.94;
+  double _glassBlur = 0.0;
   double _pageHorizontalMargin = 12.0;
   AppButtonShape _buttonShape = AppButtonShape.pill;
   AppIconStyle _iconStyle = AppIconStyle.round;
@@ -1370,8 +1370,8 @@ class ThemeStudioController extends ChangeNotifier {
   AppChartCurveStyle _chartCurveStyle = AppChartCurveStyle.smoothSpline;
   AppChartAreaFill _chartAreaFill = AppChartAreaFill.neonGlow;
   AppChartColorway _chartColorway = AppChartColorway.paletteSync;
-  double _appBarOpacity = 0.68;
-  double _appBarBlur = 22.0;
+  double _appBarOpacity = 0.94;
+  double _appBarBlur = 0.0;
   bool _appBarShowBorder = true;
   AppTopBarStyle _topBarStyle = AppTopBarStyle.floatingIsland;
   bool _pinHeader = true;
@@ -1399,8 +1399,8 @@ class ThemeStudioController extends ChangeNotifier {
   double? _customButtonCornerRadius;
   double _pageVerticalGap = 12.0;
   double _dockHeightScale = 1.0;
-  double _dockOpacity = 0.42;
-  double _dockBlur = 26.0;
+  double _dockOpacity = 0.95;
+  double _dockBlur = 0.0;
   Color? _dockActiveColor;
   Color? _dockInactiveColor;
   Color? _dockPlusColor;
@@ -1413,9 +1413,9 @@ class ThemeStudioController extends ChangeNotifier {
   double _iconLabelScale = 1.0;
   final Set<String> _lockedComponents = {};
   Map<String, String> _customPresetsMap = {};
-  bool _systemWideLiquidGlass = true;
-  bool _liquidGlassSpecularHighlight = true;
-  bool _liquidGlassCausticRefraction = true;
+  bool _systemWideLiquidGlass = false;
+  bool _liquidGlassSpecularHighlight = false;
+  bool _liquidGlassCausticRefraction = false;
   bool _cardBackdropBlur = false;
   Color? _customPrimaryAccentColor;
   AppMascotCharacter _mascotCharacter = AppMascotCharacter.jadeDragon3D;
@@ -1479,7 +1479,7 @@ class ThemeStudioController extends ChangeNotifier {
       case AppButtonColorMode.oceanicSapphire:
         return const Color(0xFF005FEA);
       case AppButtonColorMode.amethystRoyal:
-        return const Color(0xFF8B5CF6);
+        return const Color(0xFF0D9488);
       case AppButtonColorMode.sunsetCoral:
         return const Color(0xFFF97316);
       case AppButtonColorMode.cyberNeonPink:
@@ -1507,11 +1507,11 @@ class ThemeStudioController extends ChangeNotifier {
       case AppButtonColorMode.oceanicSapphire:
         return const [Color(0xFF005FEA), Color(0xFF00C2FF)];
       case AppButtonColorMode.amethystRoyal:
-        return const [Color(0xFF8B5CF6), Color(0xFFD946EF)];
+        return const [Color(0xFF0D9488), Color(0xFF0D9488)];
       case AppButtonColorMode.sunsetCoral:
         return const [Color(0xFFF97316), Color(0xFFEF4444)];
       case AppButtonColorMode.cyberNeonPink:
-        return const [Color(0xFFEC4899), Color(0xFF8B5CF6)];
+        return const [Color(0xFFEC4899), Color(0xFF0D9488)];
       case AppButtonColorMode.obsidianGold:
         return const [Color(0xFFF59E0B), Color(0xFFD97706)];
       case AppButtonColorMode.crimsonRuby:
@@ -1683,7 +1683,7 @@ class ThemeStudioController extends ChangeNotifier {
       case AppAvatarGlowStyle.cyberCyan:
         return const Color(0xFF06B6D4);
       case AppAvatarGlowStyle.royalAmethyst:
-        return const Color(0xFF8B5CF6);
+        return const Color(0xFF0D9488);
       case AppAvatarGlowStyle.emeraldCrown:
         return const Color(0xFF10B981);
       case AppAvatarGlowStyle.none:
@@ -1700,7 +1700,7 @@ class ThemeStudioController extends ChangeNotifier {
       case AppChartColorway.emeraldFortune:
         return const [Color(0xFF10B981), Color(0xFFF59E0B)];
       case AppChartColorway.sunsetPastel:
-        return const [Color(0xFFF97316), Color(0xFF8B5CF6)];
+        return const [Color(0xFFF97316), Color(0xFF0D9488)];
     }
   }
 
@@ -1728,12 +1728,12 @@ class ThemeStudioController extends ChangeNotifier {
     PaletteMeta(
       palette: AppColorPalette.amethystRoyal,
       title: 'Amethyst Royal',
-      subtitle: 'Tím Thạch Anh Hoàng Gia & VIP Luxury',
-      primary: Color(0xFF8B5CF6),
-      secondary: Color(0xFF7C3AED),
+      subtitle: 'Ngọc Bích Hoàng Gia & VIP Luxury',
+      primary: Color(0xFF0D9488),
+      secondary: Color(0xFF0D9488),
       lightBg: Color(0xFFFBF7FE),
       darkBg: Color(0xFF0A0714),
-      heroGradient: [Color(0xFF4C1D95), Color(0xFF7C3AED), Color(0xFF8B5CF6)],
+      heroGradient: [Color(0xFF0D9488), Color(0xFF0D9488), Color(0xFF0D9488)],
     ),
     PaletteMeta(
       palette: AppColorPalette.obsidianGold,
@@ -1835,7 +1835,7 @@ class ThemeStudioController extends ChangeNotifier {
           'Sóng màu ngũ sắc: Tím Neon, Xanh biển, Hồng phấn & Ngọc lục bảo',
       bgColorsDark: [Color(0xFF070914), Color(0xFF101328), Color(0xFF140D26)],
       bgColorsLight: [Color(0xFFF6F4FE), Color(0xFFF0F7FF), Color(0xFFFFF0F5)],
-      orb1: Color(0xFF8B5CF6), // Electric Violet
+      orb1: Color(0xFF0D9488), // Electric Violet
       orb2: Color(0xFF06B6D4), // Cyan Sky
       orb3: Color(0xFFEC4899), // Pink Rose
       orb4: Color(0xFF10B981), // Emerald Mint
@@ -1846,10 +1846,10 @@ class ThemeStudioController extends ChangeNotifier {
       subtitle: 'Ánh tím thạch anh, sao băng hồng tím & xanh thẳm',
       bgColorsDark: [Color(0xFF0F0A1F), Color(0xFF1A0D33), Color(0xFF260F45)],
       bgColorsLight: [Color(0xFFFAF5FF), Color(0xFFF3E8FF), Color(0xFFFAF5FF)],
-      orb1: Color(0xFF9333EA),
-      orb2: Color(0xFFC084FC),
+      orb1: Color(0xFF0D9488),
+      orb2: Color(0xFF0D9488),
       orb3: Color(0xFFEC4899),
-      orb4: Color(0xFF6366F1),
+      orb4: Color(0xFF0284C7),
     ),
     AmbientBlurMeta(
       preset: AmbientBlurPreset.sapphireCyan,
@@ -1947,7 +1947,7 @@ class ThemeStudioController extends ChangeNotifier {
       bgColorsLight: [Color(0xFFFFF1F5), Color(0xFFFEF3C7), Color(0xFFF3E8FF)],
       orb1: Color(0xFFF43F5E),
       orb2: Color(0xFFF59E0B),
-      orb3: Color(0xFFD946EF),
+      orb3: Color(0xFF0D9488),
       orb4: Color(0xFFFB7185),
     ),
     AmbientBlurMeta(
@@ -1969,7 +1969,7 @@ class ThemeStudioController extends ChangeNotifier {
       bgColorsLight: [Color(0xFFE0F2FE), Color(0xFFECFDF5), Color(0xFFF3E8FF)],
       orb1: Color(0xFF10B981),
       orb2: Color(0xFF38BDF8),
-      orb3: Color(0xFF8B5CF6),
+      orb3: Color(0xFF0D9488),
       orb4: Color(0xFF06B6D4),
     ),
     AmbientBlurMeta(
@@ -1977,11 +1977,11 @@ class ThemeStudioController extends ChangeNotifier {
       title: 'Hoàng Hôn Tím Nhung (Velvet Twilight)',
       subtitle: 'Chiều tà tím indigo, đỏ hồng ruby & cam hổ phách',
       bgColorsDark: [Color(0xFF120924), Color(0xFF230E36), Color(0xFF331028)],
-      bgColorsLight: [Color(0xFFF5F3FF), Color(0xFFFFE4E6), Color(0xFFFFEDD5)],
-      orb1: Color(0xFF7C3AED),
+      bgColorsLight: [Color(0xFFECFDF5), Color(0xFFFFE4E6), Color(0xFFFFEDD5)],
+      orb1: Color(0xFF0D9488),
       orb2: Color(0xFFE11D48),
       orb3: Color(0xFFF97316),
-      orb4: Color(0xFFC084FC),
+      orb4: Color(0xFF0D9488),
     ),
     AmbientBlurMeta(
       preset: AmbientBlurPreset.champagnePearl,
@@ -2792,11 +2792,11 @@ class ThemeStudioController extends ChangeNotifier {
       if (dhs != null) _dockHeightScale = dhs.clamp(0.80, 1.30);
       final dOp = _readDouble(prefs, _dockOpacityKey);
       if (dOp != null) {
-        _dockOpacity = (dOp >= 0.60) ? 0.38 : dOp.clamp(0.05, 1.0);
+        _dockOpacity = dOp.clamp(0.45, 1.0);
       }
       final dBl = _readDouble(prefs, _dockBlurKey);
       if (dBl != null) {
-        _dockBlur = (dBl < 22.0) ? 28.0 : dBl.clamp(0.0, 40.0);
+        _dockBlur = dBl.clamp(0.0, 12.0);
       }
       final dActCol = _readInt(prefs, _dockActiveColorKey);
       if (dActCol != null) _dockActiveColor = Color(dActCol);
@@ -2837,6 +2837,41 @@ class ThemeStudioController extends ChangeNotifier {
       if (lgsh != null) _liquidGlassSpecularHighlight = lgsh;
       final lgcr = prefs.getBool(_liquidGlassCausticRefractionKey);
       if (lgcr != null) _liquidGlassCausticRefraction = lgcr;
+
+      if (!(prefs.getBool('finora_perf_zero_purple_v302') ?? false)) {
+        // One-time performance & zero-purple migration: eliminate laggy high-sigma
+        // per-frame GPU BackdropFilter blur and migrate any legacy purple presets.
+        _glassBlur = 0.0;
+        _appBarBlur = 0.0;
+        _dockBlur = 0.0;
+        _dockOpacity = 0.95;
+        _appBarOpacity = 0.94;
+        _cardBackdropBlur = false;
+        _systemWideLiquidGlass = false;
+        _liquidGlassSpecularHighlight = false;
+        _liquidGlassCausticRefraction = false;
+        if (_palette == AppColorPalette.amethystRoyal) {
+          _palette = AppColorPalette.emeraldWealth;
+        }
+        if (_ambientBlur == AmbientBlurPreset.cosmicAmethyst ||
+            _ambientBlur == AmbientBlurPreset.velvetTwilight) {
+          _ambientBlur = AmbientBlurPreset.emeraldMatrix;
+        }
+        if (_heroCardTint == AppHeroCardTint.deepCosmic) {
+          _heroCardTint = AppHeroCardTint.emeraldGlow;
+        }
+        if (_buttonColorMode == AppButtonColorMode.amethystRoyal) {
+          _buttonColorMode = AppButtonColorMode.paletteSync;
+        }
+        await prefs.setDouble(_glassBlurKey, 0.0);
+        await prefs.setDouble(_appBarBlurKey, 0.0);
+        await prefs.setDouble(_dockBlurKey, 0.0);
+        await prefs.setDouble(_dockOpacityKey, 0.95);
+        await prefs.setDouble(_appBarOpacityKey, 0.94);
+        await prefs.setBool(_cardBackdropBlurKey, false);
+        await prefs.setBool(_systemWideLiquidGlassKey, false);
+        await prefs.setBool('finora_perf_zero_purple_v302', true);
+      }
 
       if (!(prefs.getBool('finora_migrated_material_3_clean_v1') ?? false)) {
         _uiUxStyle = AppUiUxStyle.googleMinimal;
@@ -5740,7 +5775,7 @@ class ThemeStudioController extends ChangeNotifier {
       downloads: '9.7k',
       rating: 4.94,
       tags: ['EURO MODERN', 'MANROPE', 'GLASS 3D'],
-      gradientColors: [Color(0xFF38BDF8), Color(0xFF818CF8)],
+      gradientColors: [Color(0xFF38BDF8), Color(0xFF0284C7)],
       palette: AppColorPalette.titaniumIce,
       fontFamily: AppFontFamily.manrope,
       heroCardStyle: AppHeroCardStyle.minimalistPulse,
@@ -5803,7 +5838,7 @@ class ThemeStudioController extends ChangeNotifier {
       downloads: '16.9k',
       rating: 4.97,
       tags: ['SWISS UI', 'INTER', 'AURORA'],
-      gradientColors: [Color(0xFF8B5CF6), Color(0xFFC084FC)],
+      gradientColors: [Color(0xFF0D9488), Color(0xFF0D9488)],
       palette: AppColorPalette.amethystRoyal,
       fontFamily: AppFontFamily.inter,
       heroCardStyle: AppHeroCardStyle.liquidEnergySphere,
@@ -6201,7 +6236,7 @@ class ThemeStudioController extends ChangeNotifier {
       return const [Color(0xFF006837), Color(0xFF00904B), Color(0xFF10B981)];
     }
     if (clean.contains('tpb') || clean.contains('tpbank')) {
-      return const [Color(0xFF581C87), Color(0xFF7E22CE), Color(0xFFA855F7)];
+      return const [Color(0xFF0D9488), Color(0xFF0D9488), Color(0xFF0D9488)];
     }
     if (clean.contains('stb') || clean.contains('sacombank')) {
       return const [Color(0xFF004080), Color(0xFF0058A8), Color(0xFF0077CC)];
@@ -6259,13 +6294,13 @@ class ThemeStudioController extends ChangeNotifier {
         }
         return currentPaletteMeta.heroGradient;
       case AppHeroCardTint.deepCosmic:
-        return const [Color(0xFF4C1D95), Color(0xFF6D28D9), Color(0xFF2E1065)];
+        return const [Color(0xFF0D9488), Color(0xFF0D9488), Color(0xFF0A2229)];
       case AppHeroCardTint.emeraldGlow:
         return const [Color(0xFF065F46), Color(0xFF059669), Color(0xFF047857)];
       case AppHeroCardTint.rubySunset:
         return const [Color(0xFF9F1239), Color(0xFFE11D48), Color(0xFFBE123C)];
       case AppHeroCardTint.cyberPulse:
-        return const [Color(0xFF0369A1), Color(0xFF0284C7), Color(0xFF8B5CF6)];
+        return const [Color(0xFF0369A1), Color(0xFF0284C7), Color(0xFF0D9488)];
       case AppHeroCardTint.frostWhite:
         return isDark
             ? const [Color(0xFF334155), Color(0xFF475569), Color(0xFF1E293B)]
@@ -6830,7 +6865,7 @@ class ThemeStudioController extends ChangeNotifier {
             end: Alignment.bottomRight,
             colors: [
               effectiveColor,
-              Color.lerp(effectiveColor, const Color(0xFF7C3AED), 0.35)!,
+              Color.lerp(effectiveColor, const Color(0xFF0D9488), 0.35)!,
             ],
           );
         } else {
@@ -7139,7 +7174,7 @@ class ThemeStudioController extends ChangeNotifier {
 
       case AppUiUxStyle.retroSynthwave:
         const synthPink = Color(0xFFFF2A85);
-        const synthPurple = Color(0xFF8B5CF6);
+        const synthPurple = Color(0xFF0D9488);
         return BoxDecoration(
           color: customFill ??
               (isDark
@@ -7392,8 +7427,8 @@ class ThemeStudioController extends ChangeNotifier {
     _backgroundBlurSigma = 18.0;
     _customBgGradientColors = [
       const Color(0xFF0F172A),
-      const Color(0xFF1E1B4B),
-      const Color(0xFF312E81),
+      const Color(0xFF0A2229),
+      const Color(0xFF0A2229),
     ];
     notifyListeners();
     final prefs = await SharedPreferences.getInstance();
@@ -7557,8 +7592,8 @@ class ThemeStudioController extends ChangeNotifier {
     _globalCardSkin = AppCardSkinStyle.brandClassic;
     _walletCardSkins.clear();
     _customCardGradientColors = [
-      const Color(0xFF6366F1),
-      const Color(0xFFA855F7),
+      const Color(0xFF0284C7),
+      const Color(0xFF0D9488),
       const Color(0xFFEC4899)
     ];
     _heroCardTint = AppHeroCardTint.paletteSync;
@@ -7571,8 +7606,8 @@ class ThemeStudioController extends ChangeNotifier {
     _budgetDangerColor = const Color(0xFFEF4444);
     _customBgGradientColors = [
       const Color(0xFF0F172A),
-      const Color(0xFF1E1B4B),
-      const Color(0xFF312E81)
+      const Color(0xFF0A2229),
+      const Color(0xFF0A2229)
     ];
     _customBgGradientAngle = 0;
     _dockLabelStyle = AppDockLabelStyle.always;
