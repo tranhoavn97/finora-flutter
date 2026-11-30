@@ -332,10 +332,12 @@ class DashboardProvider extends ChangeNotifier {
         debt = 0,
         curIncome = 0,
         curExpense = 0,
+        curRefund = 0,
         prevIncome = 0,
-        prevExpense = 0;
+        prevExpense = 0,
+        prevRefund = 0;
     var assetsVal = 0, borrowed = 0, lent = 0;
-    var pIncome = 0, pExpense = 0;
+    var pIncome = 0, pExpense = 0, pRefund = 0;
 
     for (final w in filteredWallets) {
       if (w.isCreditCard) {
@@ -346,7 +348,9 @@ class DashboardProvider extends ChangeNotifier {
     }
 
     final curCategoryExpenses = <String, int>{};
+    final curCategoryRefunds = <String, int>{};
     final prevCategoryExpenses = <String, int>{};
+    final prevCategoryRefunds = <String, int>{};
     final categoryMeta = <String, (String?, String?)>{};
     final periodTxsList = <TransactionModel>[];
 
@@ -361,6 +365,8 @@ class DashboardProvider extends ChangeNotifier {
           pIncome += t.amount;
         } else if (type == 'expense') {
           pExpense += t.amount;
+        } else if (type == 'refund') {
+          pRefund += t.amount;
         }
       }
 
@@ -370,6 +376,10 @@ class DashboardProvider extends ChangeNotifier {
           final cat = t.categoryName ?? 'Khác';
           curCategoryExpenses[cat] = (curCategoryExpenses[cat] ?? 0) + t.amount;
           categoryMeta[cat] = (t.categoryIcon, t.categoryColor);
+        } else if (type == 'refund') {
+          curRefund += t.amount;
+          final cat = t.categoryName ?? 'Khác';
+          curCategoryRefunds[cat] = (curCategoryRefunds[cat] ?? 0) + t.amount;
         } else if (type == 'income') {
           curIncome += t.amount;
         }
@@ -380,9 +390,29 @@ class DashboardProvider extends ChangeNotifier {
           prevCategoryExpenses[cat] =
               (prevCategoryExpenses[cat] ?? 0) + t.amount;
           categoryMeta[cat] = (t.categoryIcon, t.categoryColor);
+        } else if (type == 'refund') {
+          prevRefund += t.amount;
+          final cat = t.categoryName ?? 'Khác';
+          prevCategoryRefunds[cat] = (prevCategoryRefunds[cat] ?? 0) + t.amount;
         } else if (type == 'income') {
           prevIncome += t.amount;
         }
+      }
+    }
+
+    pExpense = (pExpense - pRefund).clamp(0, 1 << 62);
+    curExpense = (curExpense - curRefund).clamp(0, 1 << 62);
+    prevExpense = (prevExpense - prevRefund).clamp(0, 1 << 62);
+    for (final entry in curCategoryRefunds.entries) {
+      if (curCategoryExpenses.containsKey(entry.key)) {
+        curCategoryExpenses[entry.key] =
+            (curCategoryExpenses[entry.key]! - entry.value).clamp(0, 1 << 62);
+      }
+    }
+    for (final entry in prevCategoryRefunds.entries) {
+      if (prevCategoryExpenses.containsKey(entry.key)) {
+        prevCategoryExpenses[entry.key] =
+            (prevCategoryExpenses[entry.key]! - entry.value).clamp(0, 1 << 62);
       }
     }
 

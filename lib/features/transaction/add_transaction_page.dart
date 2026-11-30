@@ -32,6 +32,9 @@ import '../../core/design_system/app_typography.dart';
 import '../../core/utils/formatters.dart';
 
 import '../../core/utils/search.dart';
+import '../../core/services/smart_category_classifier.dart';
+import '../../core/services/finora_sound_service.dart';
+import '../../data/services/wallet_repository.dart';
 
 import '../../data/models/category.dart';
 
@@ -66,6 +69,8 @@ class AddTransactionPage extends StatefulWidget {
 
   final String? initialNote;
 
+  final TransactionModel? initialLinkedTransaction;
+
   const AddTransactionPage({
     super.key,
     required this.userId,
@@ -76,6 +81,7 @@ class AddTransactionPage extends StatefulWidget {
     this.initialCategoryId,
     this.initialAmount,
     this.initialNote,
+    this.initialLinkedTransaction,
   });
 
   @override
@@ -122,6 +128,14 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
 
   String? _pendingTransactionId;
 
+  TransactionModel? _linkedExpense;
+
+  final TextEditingController _refundSearchCtrl = TextEditingController();
+
+  CategoryMatchSuggestion? _smartSuggestion;
+
+  bool _userPickedCategoryManually = false;
+
   Set<String> _deletedMerchantKeys = {};
 
   String _formatInitialAmount(int amount) {
@@ -165,6 +179,8 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
     final e = widget.existing;
 
     _type = e?.type ?? widget.initialType ?? 'expense';
+
+    _linkedExpense = widget.initialLinkedTransaction;
 
     _date = e?.date ?? DateTime.now().millisecondsSinceEpoch;
 
@@ -233,6 +249,31 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
   }
 
   void _onAmountChanged() {
+    if (_type == 'expense' || _type == 'income' || _type == 'refund') {
+      final raw = _noteController.text.trim();
+      if (raw.length >= 2) {
+        try {
+          final prov = context.read<TransactionProvider>();
+          final cats = _categoriesFor(prov, _type);
+          final hit = SmartCategoryClassifier.classify(
+            rawText: raw,
+            categories: cats,
+            history: prov.transactions,
+            txType: _type == 'income' ? 'income' : 'expense',
+          );
+          _smartSuggestion = hit;
+          if (hit != null &&
+              !_userPickedCategoryManually &&
+              widget.existing == null &&
+              _linkedExpense == null &&
+              hit.confidence >= 0.84) {
+            _category = hit.category;
+          }
+        } catch (_) {}
+      } else {
+        _smartSuggestion = null;
+      }
+    }
     setState(() {});
   }
 
@@ -364,6 +405,7 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
   }
 
   List<Category> _categoriesFor(TransactionProvider provider, String type) {
+    final effectiveGroup = type == 'refund' ? 'expense' : type;
     List<Category> moreCats = const [];
     try {
       moreCats = context.read<MoreProvider>().categories;
@@ -371,14 +413,14 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
 
     final byKey = <String, Category>{};
     for (final c in provider.categories) {
-      if (c.categoryGroup == type && !c.isArchived) {
+      if (c.categoryGroup == effectiveGroup && !c.isArchived) {
         final key = c.id.isNotEmpty ? c.id : c.name.trim().toLowerCase();
         byKey[key] = c;
       }
     }
     // MoreProvider holds the latest edits from CategoryScreen
     for (final c in moreCats) {
-      if (c.categoryGroup == type && !c.isArchived) {
+      if (c.categoryGroup == effectiveGroup && !c.isArchived) {
         final key = c.id.isNotEmpty ? c.id : c.name.trim().toLowerCase();
         // Also remove any duplicate by name if IDs differ
         final nameLower = c.name.trim().toLowerCase();
@@ -518,6 +560,8 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
 
     _noteController.dispose();
 
+    _refundSearchCtrl.dispose();
+
     _amountScrollTimer?.cancel();
     _noteScrollTimer?.cancel();
     _noteFocusNode.dispose();
@@ -582,6 +626,9 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
       case 'income':
         return const Color(0xFF00866A);
 
+      case 'refund':
+        return const Color(0xFF0D9488);
+
       case 'transfer':
         return const Color(0xFF0284C7);
 
@@ -606,9 +653,9 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
     const types = [
       'expense',
       'income',
+      'refund',
       'transfer',
       'credit_card_payment',
-      'investment'
     ];
 
     final currentIndex = types.indexOf(_type);
@@ -1596,11 +1643,29 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
                 ? 'joint'
                 : (effectiveWallet?.owner ?? 'husband')),
         ownerName: activeTag,
-        categoryId: _category?.id,
-        categoryName: _category?.name,
-        categoryIcon: _category?.icon,
-        categoryColor: _category?.color,
-        categoryGroup: _category?.categoryGroup ?? _type,
+        categoryId: _category?.id ?? _linkedExpense?.categoryId,
+        categoryName: _category?.name ??
+            _linkedExpense?.categoryName ??
+            (_type == 'refund' ? 'Hoàn tiền' : null),
+        categoryIcon: _category?.icon ?? _linkedExpense?.categoryIcon,
+        categoryColor: _category?.color ?? _linkedExpense?.categoryColor,
+        categoryGroup: _category?.categoryGroup ??
+            (_type == 'refund' ? 'expense' : _type),
+        linkedTransactionId: _type == 'refund'
+            ? (_linkedExpense?.id ?? widget.existing?.linkedTransactionId)
+            : null,
+        linkedTransactionNote: _type == 'refund'
+            ? (_linkedExpense?.note ??
+                _linkedExpense?.categoryName ??
+                widget.existing?.linkedTransactionNote)
+            : null,
+        linkedTransactionAmount: _type == 'refund'
+            ? (_linkedExpense?.amount ??
+                widget.existing?.linkedTransactionAmount)
+            : null,
+        linkedTransactionDate: _type == 'refund'
+            ? (_linkedExpense?.date ?? widget.existing?.linkedTransactionDate)
+            : null,
         merchantId: _merchantId,
         merchantName: _merchantName,
         investmentSubtype: _type == 'investment' ? 'simple_asset' : null,
@@ -1629,6 +1694,10 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
       } else {
         await provider.createTransaction(widget.userId, savedTx);
       }
+
+      unawaited(FinoraSoundService.instance.playTxSaved(
+        isPositive: _type == 'income' || _type == 'refund',
+      ));
 
       if (mounted) {
         String? effectiveSpender = activeTag;
@@ -1681,6 +1750,8 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
       return _fromWallet != null &&
           _toWallet != null &&
           _fromWallet?.id != _toWallet?.id;
+    } else if (_type == 'refund') {
+      return _wallet != null && (_category != null || _linkedExpense != null);
     } else {
       return _wallet != null && _category != null;
     }
@@ -1761,7 +1832,22 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
                 children: [
                   _buildAmountSection(isDark),
 
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 10),
+
+                  _buildQuickAmountChipsRow(isDark),
+
+                  if (_smartSuggestion != null &&
+                      (_type == 'expense' || _type == 'income')) ...[
+                    const SizedBox(height: 10),
+                    _buildSmartCategoryBanner(isDark),
+                  ],
+
+                  if (_type == 'refund') ...[
+                    const SizedBox(height: 12),
+                    _buildLinkedExpenseRefundCard(isDark, provider),
+                  ],
+
+                  const SizedBox(height: 14),
 
                   // Card 1: Row of 2 Bento Cards (Danh mục & Ví thanh toán / 2 Ví cho Chuyển & Trả thẻ)
 
@@ -1834,26 +1920,453 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
     const types = [
       'expense',
       'income',
+      'refund',
       'transfer',
       'credit_card_payment',
-      'investment'
     ];
 
     return FinoraSegmentedTabs(
       key: const ValueKey('transaction-type-tabs'),
-      labels: const ['Chi tiêu', 'Thu nhập', 'Chuyển', 'Trả thẻ', 'Đầu tư'],
+      labels: const ['Chi tiêu', 'Thu nhập', 'Hoàn tiền', 'Chuyển', 'Trả thẻ'],
       selectedIndex: types.indexOf(_type).clamp(0, types.length - 1),
       height: 42,
-      fontSize: 11.5,
+      fontSize: 11.2,
       transparentBackground: true,
       colors: const [
         Color(0xFFE11D48),
         Color(0xFF059669),
+        Color(0xFF0D9488),
         Color(0xFF0284C7),
         Color(0xFFD97706),
-        Color(0xFF0D9488)
       ],
       onChanged: (index) => _onTypeChanged(types[index]),
+    );
+  }
+
+  Widget _buildQuickAmountChipsRow(bool isDark) {
+    final accent = _activeTypeAccentColor;
+    const chips = [
+      ('+20k', 20000),
+      ('+50k', 50000),
+      ('+100k', 100000),
+      ('+200k', 200000),
+      ('+500k', 500000),
+    ];
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      physics: const BouncingScrollPhysics(),
+      child: Row(
+        children: [
+          for (final chip in chips)
+            Padding(
+              padding: const EdgeInsets.only(right: 6),
+              child: InkWell(
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  final raw = _amountController.text
+                      .replaceAll(RegExp(r'[^0-9]'), '');
+                  final cur = int.tryParse(raw) ?? 0;
+                  final next = (cur + chip.$2).clamp(0, 999000000000);
+                  _amountController.text = _formatInitialAmount(next);
+                  _amountController.selection = TextSelection.collapsed(
+                    offset: _amountController.text.length,
+                  );
+                },
+                borderRadius: BorderRadius.circular(100),
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 11, vertical: 5.5),
+                  decoration: BoxDecoration(
+                    color: accent.withValues(alpha: isDark ? 0.16 : 0.08),
+                    borderRadius: BorderRadius.circular(100),
+                    border: Border.all(
+                      color: accent.withValues(alpha: 0.28),
+                      width: 0.9,
+                    ),
+                  ),
+                  child: Text(
+                    chip.$1,
+                    style: TextStyle(
+                      fontFamily: 'BeVietnamPro',
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w800,
+                      color: accent,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSmartCategoryBanner(bool isDark) {
+    final s = _smartSuggestion;
+    if (s == null) return const SizedBox.shrink();
+    final isApplied = _category?.id == s.category.id;
+    return InkWell(
+      onTap: () {
+        HapticFeedback.selectionClick();
+        setState(() {
+          _category = s.category;
+          _userPickedCategoryManually = true;
+        });
+      },
+      borderRadius: BorderRadius.circular(14),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(
+          color: const Color(0xFF0D9488).withValues(alpha: isDark ? 0.16 : 0.08),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color:
+                const Color(0xFF0D9488).withValues(alpha: isDark ? 0.36 : 0.25),
+          ),
+        ),
+        child: Row(
+          children: [
+            const Icon(Icons.auto_awesome_rounded,
+                size: 16, color: Color(0xFF0D9488)),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                isApplied
+                    ? 'Tự nhận diện: ${s.category.name} (${s.reason})'
+                    : 'Gợi ý danh mục: ${s.category.name} · ${s.reason}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontFamily: 'BeVietnamPro',
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
+                  color: isDark
+                      ? const Color(0xFF5EEAD4)
+                      : const Color(0xFF0F766E),
+                ),
+              ),
+            ),
+            if (!isApplied)
+              const Text(
+                'Chọn',
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w900,
+                  color: Color(0xFF0D9488),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildLinkedExpenseRefundCard(
+      bool isDark, TransactionProvider provider) {
+    final refundMap = WalletRepository.computeExpenseRefundSummary(
+      provider.transactions
+          .where((t) => widget.existing == null || t.id != widget.existing!.id)
+          .toList(),
+    );
+    final q = _refundSearchCtrl.text.trim().toLowerCase();
+    final expenses = provider.transactions
+        .where((t) =>
+            WalletRepository.normalizeTransactionType(t.type) == 'expense')
+        .where((t) {
+      if (q.isEmpty) return true;
+      final hay =
+          '${t.note ?? ''} ${t.categoryName ?? ''} ${t.walletName ?? ''} ${t.amount}'
+              .toLowerCase();
+      return hay.contains(q);
+    }).take(18).toList();
+
+    final currentRefundAmt = int.tryParse(
+            _amountController.text.replaceAll(RegExp(r'[^0-9]'), '')) ??
+        0;
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: const Color(0xFF0D9488).withValues(alpha: isDark ? 0.14 : 0.06),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: const Color(0xFF0D9488).withValues(alpha: isDark ? 0.36 : 0.28),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.replay_rounded,
+                  size: 16, color: Color(0xFF0D9488)),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  'NỐI VÀO GIAO DỊCH CHI TIÊU GỐC',
+                  style: TextStyle(
+                    fontFamily: 'BeVietnamPro',
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.4,
+                    color: isDark
+                        ? const Color(0xFF5EEAD4)
+                        : const Color(0xFF0F766E),
+                  ),
+                ),
+              ),
+              if (_linkedExpense != null)
+                GestureDetector(
+                  onTap: () {
+                    HapticFeedback.selectionClick();
+                    setState(() => _linkedExpense = null);
+                  },
+                  child: const Text(
+                    'Đổi giao dịch',
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w800,
+                      color: Color(0xFFE11D48),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          if (_linkedExpense != null) ...[
+            Builder(builder: (_) {
+              final exp = _linkedExpense!;
+              final prevRef = refundMap[exp.id]?.refundedTotal ?? 0;
+              final netAfter =
+                  (exp.amount - prevRef - currentRefundAmt).clamp(0, exp.amount);
+              return Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: isDark ? const Color(0xFF0F172A) : Colors.white,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: const Color(0xFF0D9488).withValues(alpha: 0.35),
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            exp.note?.trim().isNotEmpty == true
+                                ? exp.note!.trim()
+                                : (exp.categoryName ?? 'Chi tiêu gốc'),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w800,
+                              color: isDark
+                                  ? Colors.white
+                                  : const Color(0xFF0F172A),
+                            ),
+                          ),
+                        ),
+                        Text(
+                          '-${Formatters.formatCurrency(exp.amount)}',
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w800,
+                            color: Color(0xFFE11D48),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Thực chi sau khi hoàn: ${Formatters.formatCurrency(netAfter)}${prevRef > 0 ? ' (đã hoàn trước ${Formatters.formatCurrency(prevRef)})' : ''}',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                        color: isDark
+                            ? const Color(0xFF5EEAD4)
+                            : const Color(0xFF0F766E),
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            }),
+          ] else ...[
+            TextField(
+              controller: _refundSearchCtrl,
+              onChanged: (_) => setState(() {}),
+              style: TextStyle(
+                fontSize: 12.5,
+                color: isDark ? Colors.white : const Color(0xFF0F172A),
+              ),
+              decoration: InputDecoration(
+                hintText: 'Tìm khoản chi (Shopee, Grab, số tiền...)',
+                hintStyle: TextStyle(
+                  fontSize: 12,
+                  color: isDark
+                      ? const Color(0xFF64748B)
+                      : const Color(0xFF94A3B8),
+                ),
+                prefixIcon: const Icon(Icons.search_rounded, size: 17),
+                isDense: true,
+                filled: true,
+                fillColor: isDark ? const Color(0xFF0F172A) : Colors.white,
+                contentPadding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide(
+                    color: isDark
+                        ? const Color(0xFF334155)
+                        : const Color(0xFFCBD5E1),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxHeight: 170),
+              child: expenses.isEmpty
+                  ? Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      child: Center(
+                        child: Text(
+                          'Chưa có giao dịch chi tiêu phù hợp',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: isDark
+                                ? const Color(0xFF94A3B8)
+                                : const Color(0xFF64748B),
+                          ),
+                        ),
+                      ),
+                    )
+                  : ListView.separated(
+                      shrinkWrap: true,
+                      itemCount: expenses.length,
+                      separatorBuilder: (_, __) => const SizedBox(height: 6),
+                      itemBuilder: (_, idx) {
+                        final exp = expenses[idx];
+                        final prevRef = refundMap[exp.id]?.refundedTotal ?? 0;
+                        final remaining =
+                            (exp.amount - prevRef).clamp(0, exp.amount);
+                        return InkWell(
+                          onTap: () {
+                            HapticFeedback.selectionClick();
+                            setState(() {
+                              _linkedExpense = exp;
+                              final origW =
+                                  _findWallet(provider.wallets, exp.walletId);
+                              if (origW != null) {
+                                _wallet = origW;
+                                _autoDetectSpenderFromWallet(origW);
+                              }
+                              final cats = _categoriesFor(provider, 'refund');
+                              for (final c in cats) {
+                                if (c.id == exp.categoryId ||
+                                    c.name == exp.categoryName) {
+                                  _category = c;
+                                  break;
+                                }
+                              }
+                              if (currentRefundAmt <= 0) {
+                                final fillAmt =
+                                    remaining > 0 ? remaining : exp.amount;
+                                _amountController.text =
+                                    _formatInitialAmount(fillAmt);
+                              }
+                              if (_noteController.text.trim().isEmpty) {
+                                _noteController.text =
+                                    'Hoàn tiền: ${exp.note?.trim().isNotEmpty == true ? exp.note!.trim() : (exp.categoryName ?? 'Giao dịch')}';
+                              }
+                            });
+                          },
+                          borderRadius: BorderRadius.circular(12),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 10, vertical: 8),
+                            decoration: BoxDecoration(
+                              color: isDark
+                                  ? const Color(0xFF0F172A)
+                                  : Colors.white,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: isDark
+                                    ? const Color(0xFF1E293B)
+                                    : const Color(0xFFE2E8F0),
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        exp.note?.trim().isNotEmpty == true
+                                            ? exp.note!.trim()
+                                            : (exp.categoryName ?? 'Chi tiêu'),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontSize: 12.5,
+                                          fontWeight: FontWeight.w700,
+                                          color: isDark
+                                              ? Colors.white
+                                              : const Color(0xFF0F172A),
+                                        ),
+                                      ),
+                                      Text(
+                                        '${exp.categoryName ?? 'Khác'} · ${exp.walletName ?? ''}',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontSize: 10.5,
+                                          color: isDark
+                                              ? const Color(0xFF94A3B8)
+                                              : const Color(0xFF64748B),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Column(
+                                  crossAxisAlignment: CrossAxisAlignment.end,
+                                  children: [
+                                    Text(
+                                      '-${Formatters.formatCurrency(exp.amount)}',
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w800,
+                                        color: Color(0xFFE11D48),
+                                      ),
+                                    ),
+                                    if (prevRef > 0)
+                                      Text(
+                                        'Còn ${Formatters.formatCurrency(remaining)}',
+                                        style: const TextStyle(
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.w700,
+                                          color: Color(0xFF0D9488),
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+            ),
+          ],
+        ],
+      ),
     );
   }
 
@@ -1862,6 +2375,8 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
 
     if (_type == 'income') {
       captionText = 'SỐ TIỀN THU';
+    } else if (_type == 'refund') {
+      captionText = 'SỐ TIỀN HOÀN';
     } else if (_type == 'transfer') {
       captionText = 'SỐ TIỀN CHUYỂN';
     } else if (_type == 'credit_card_payment') {
@@ -3897,6 +4412,7 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
         : switch (_type) {
             'expense' => 'Lưu chi tiêu',
             'income' => 'Lưu thu nhập',
+            'refund' => 'Lưu hoàn tiền',
             'transfer' => 'Lưu chuyển khoản',
             'credit_card_payment' => 'Lưu thanh toán thẻ',
             'investment' => 'Lưu đầu tư',

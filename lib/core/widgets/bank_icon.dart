@@ -1066,7 +1066,14 @@ class CategoryIconBadge extends StatelessWidget {
             BankIconRegistry.resolve(categoryName).code != 'cash' &&
             BankIconRegistry.resolve(categoryName).assetPath != null);
 
-    final studio = Provider.of<ThemeStudioController?>(context, listen: true);
+    // 120Hz optimization: listen only to icon-style fields instead of rebuilding
+    // every CategoryIconBadge on unrelated ThemeStudioController changes.
+    final iconStyleKey = context.select<ThemeStudioController?, Object?>(
+      (s) => s == null ? null : (s.categoryIconStyle, s.resolvedPrimary),
+    );
+    final studio = iconStyleKey == null
+        ? null
+        : Provider.of<ThemeStudioController?>(context, listen: false);
     final decoration = isPhoto
         ? BoxDecoration(
             shape: BoxShape.circle,
@@ -1489,7 +1496,14 @@ class TransactionIconWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final studio = Provider.of<ThemeStudioController?>(context, listen: true);
+    // 120Hz optimization: listen only to icon-style fields instead of rebuilding
+    // every CategoryIconBadge on unrelated ThemeStudioController changes.
+    final iconStyleKey = context.select<ThemeStudioController?, Object?>(
+      (s) => s == null ? null : (s.categoryIconStyle, s.resolvedPrimary),
+    );
+    final studio = iconStyleKey == null
+        ? null
+        : Provider.of<ThemeStudioController?>(context, listen: false);
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     // Tự động tìm kiếm avatar & màu sắc của Nơi Mua và Danh Mục trong MoreProvider + TransactionProvider

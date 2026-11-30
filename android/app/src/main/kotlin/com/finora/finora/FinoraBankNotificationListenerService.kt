@@ -9,6 +9,7 @@ import android.os.Build
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.drawable.BitmapDrawable
+import android.media.AudioAttributes
 import android.net.Uri
 import android.content.ContentValues
 import android.os.Bundle
@@ -33,9 +34,9 @@ class FinoraBankNotificationListenerService : NotificationListenerService() {
         const val KEY_PENDING_NOTIFICATIONS = "pending_notifications"
         private const val KEY_HANDLED = "handled_notifications"
         private const val KEY_EXTRA_BADGE_COUNT = "extra_badge_count"
-        const val CHANNEL_BANK_SYNC = "finora_bank_sync_channel_v2"
+        const val CHANNEL_BANK_SYNC = "finora_bank_sync_channel_v3"
         const val CHANNEL_APP_BADGE = "finora_app_badge_channel_v2"
-        const val CHANNEL_ACTIVITY = "finora_activity_channel_v1"
+        const val CHANNEL_ACTIVITY = "finora_activity_channel_v2"
         private const val BADGE_NOTIFICATION_ID = 88888
         @Volatile var instance: FinoraBankNotificationListenerService? = null
         @Volatile var connected = false
@@ -48,29 +49,46 @@ class FinoraBankNotificationListenerService : NotificationListenerService() {
                 val notificationManager =
                     context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
-                // Remove legacy low-importance / duplicate channels on upgrade.
+                // Remove legacy channels so Android applies FINORA's custom signature chime cleanly.
                 try {
                     notificationManager.deleteNotificationChannel("finora_app_badge_channel")
                     notificationManager.deleteNotificationChannel("finora_bank_sync_channel")
+                    notificationManager.deleteNotificationChannel("finora_bank_sync_channel_v2")
+                    notificationManager.deleteNotificationChannel("finora_activity_channel_v1")
                 } catch (_: Exception) {}
+
+                val notifAudioAttrs = AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build()
+
+                val bankSoundUri = Uri.parse(
+                    "android.resource://${context.packageName}/${R.raw.finora_bank_chime}"
+                )
+                val activitySoundUri = Uri.parse(
+                    "android.resource://${context.packageName}/${R.raw.finora_budget_ping}"
+                )
 
                 val bankChannel = NotificationChannel(
                     CHANNEL_BANK_SYNC,
-                    "Biến động số dư ngân hàng",
+                    "Biến động số dư ngân hàng (Âm FINORA)",
                     NotificationManager.IMPORTANCE_HIGH
                 ).apply {
-                    description = "Thông báo ngay khi nhận được biến động số dư từ ngân hàng hoặc ví điện tử"
+                    description = "Thông báo ngay với âm chuông FINORA riêng khi nhận được biến động số dư từ ngân hàng hoặc ví điện tử"
+                    setSound(bankSoundUri, notifAudioAttrs)
                     enableVibration(true)
+                    vibrationPattern = longArrayOf(0L, 120L, 70L, 160L)
                     setShowBadge(false)
                 }
                 notificationManager.createNotificationChannel(bankChannel)
 
                 val activityChannel = NotificationChannel(
                     CHANNEL_ACTIVITY,
-                    "Nhắc nhở & Hoạt động tài chính",
+                    "Nhắc nhở & Hoạt động tài chính (Âm FINORA)",
                     NotificationManager.IMPORTANCE_DEFAULT
                 ).apply {
                     description = "Cảnh báo hạn mức, nhắc lịch sổ nợ và hoạt động ví gia đình"
+                    setSound(activitySoundUri, notifAudioAttrs)
                     enableVibration(true)
                     setShowBadge(false)
                 }

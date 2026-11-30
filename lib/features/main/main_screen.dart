@@ -307,17 +307,25 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
       if (mounted && _currentIndex != 0) {
         setState(() => _currentIndex = 0);
       }
-    } else if (action == 'add_transaction') {
+    } else if (action == 'add_transaction' || action == 'add_refund') {
       if (_openingQuickAdd) return;
       _openingQuickAdd = true;
       try {
         await Navigator.of(context).push(
           MaterialPageRoute(
-            builder: (_) => AddTransactionPage(userId: widget.user!.uid),
+            builder: (_) => AddTransactionPage(
+              userId: widget.user!.uid,
+              initialType: action == 'add_refund' ? 'refund' : null,
+            ),
           ),
         );
       } finally {
         _openingQuickAdd = false;
+      }
+    } else if (action == 'open_ai_copilot') {
+      Navigator.of(context).popUntil((route) => route.isFirst);
+      if (mounted) {
+        setState(() => _currentIndex = 0);
       }
     }
   }

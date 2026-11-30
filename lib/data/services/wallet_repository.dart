@@ -108,6 +108,16 @@ class WalletRepository {
       throw StateError('Ví không còn tồn tại. Vui lòng tải lại.');
     }
     if (wallet.isCreditCard) {
+      final prevHistory = raw!['creditLimitHistory'] is List
+          ? List<dynamic>.from(raw['creditLimitHistory'] as List)
+          : <dynamic>[];
+      if (wallet.creditLimit != old.creditLimit) {
+        prevHistory.add({
+          'from': old.creditLimit,
+          'to': wallet.creditLimit,
+          'changedAt': DateTime.now().toUtc().toIso8601String(),
+        });
+      }
       await SupabaseBridge.saveUserDocument(
         userId: userId,
         collection: 'wallets',
@@ -115,12 +125,16 @@ class WalletRepository {
         data: removeNulls({
           ...base,
           'creditLimit': wallet.creditLimit,
+          if (prevHistory.isNotEmpty)
+            'creditLimitHistory': prevHistory.length > 20
+                ? prevHistory.sublist(prevHistory.length - 20)
+                : prevHistory,
           'statementDay': wallet.statementDay,
           'paymentDueDay': wallet.paymentDueDay,
           'minimumPaymentPercent': wallet.minimumPaymentPercent,
           'themeColor': wallet.themeColor,
           ...creditDebtUpdate(old, wallet,
-              hasRawInitialDebt: raw!.containsKey('rawInitialDebt')),
+              hasRawInitialDebt: raw.containsKey('rawInitialDebt')),
         }),
       );
     } else {
@@ -186,6 +200,7 @@ class WalletRepository {
     if (normalizedType == 'balance_only') {
       txDebtDelta = 0;
     } else if (normalizedType == 'income' ||
+        normalizedType == 'refund' ||
         normalizedType == 'borrowing' ||
         normalizedType == 'loan_repayment_received') {
       txDebtDelta = -txAmount;
@@ -280,6 +295,7 @@ class WalletRepository {
     if (normalizedType == 'balance_only') {
       txDelta = 0;
     } else if (normalizedType == 'income' ||
+        normalizedType == 'refund' ||
         normalizedType == 'borrowing' ||
         normalizedType == 'loan_repayment_received') {
       txDelta = txAmount;
@@ -388,6 +404,9 @@ class WalletRepository {
       case 'expense':
       case 'interest_expense':
         return 'expense';
+      case 'refund':
+      case 'cashback':
+        return 'refund';
       case 'transfer':
         return 'transfer';
       case 'saving':
@@ -462,7 +481,12 @@ class WalletRepository {
         balanceDelta[id] = (balanceDelta[id] ?? 0) + v;
     void addDebt(String id, int v) => debtDelta[id] = (debtDelta[id] ?? 0) + v;
 
-    const plusBalanceTypes = {'income', 'borrowing', 'loan_repayment_received'};
+    const plusBalanceTypes = {
+      'income',
+      'refund',
+      'borrowing',
+      'loan_repayment_received'
+    };
     const minusBalanceTypes = {
       'expense',
       'saving',
@@ -470,7 +494,12 @@ class WalletRepository {
       'debt_repayment'
     };
     const plusDebtTypes = {'expense', 'lending', 'debt_repayment', 'saving'};
-    const minusDebtTypes = {'income', 'borrowing', 'loan_repayment_received'};
+    const minusDebtTypes = {
+      'income',
+      'refund',
+      'borrowing',
+      'loan_repayment_received'
+    };
     const investGain = {'sell', 'payout', 'interest'};
 
     for (final tx in transactions) {
@@ -597,5 +626,49 @@ class WalletRepository {
       final newBal = w.initialBalance + (balanceDelta[w.id] ?? 0);
       return w.copyWith(balance: newBal);
     }).toList();
+  }
+
+  /// Aggregates linked `refund` transactions against their original expense IDs.
+  static Map<
+          String,
+          ({
+            int refundedTotal,
+            int refundCount,
+            int netAmount,
+            List<String> refundIds
+          })>
+      computeExpenseRefundSummary(List<TransactionModel> transactions) {
+    final expenseAmounts = <String, int>{};
+    for (final tx in transactions) {
+      if (normalizeTransactionType(tx.type) == 'expense' && tx.id.isNotEmpty) {
+        expenseAmounts[tx.id] = tx.amount;
+      }
+    }
+    final result = <
+        String,
+        ({
+          int refundedTotal,
+          int refundCount,
+          int netAmount,
+          List<String> refundIds
+        })>{};
+    for (final tx in transactions) {
+      if (normalizeTransactionType(tx.type) != 'refund') continue;
+      final linkedId = (tx.linkedTransactionId ?? '').trim();
+      if (linkedId.isEmpty) continue;
+      final prev = result[linkedId];
+      final nextRefunded = (prev?.refundedTotal ?? 0) + tx.amount;
+      final orig = expenseAmounts[linkedId] ?? tx.linkedTransactionAmount ?? 0;
+      result[linkedId] = (
+        refundedTotal: nextRefunded,
+        refundCount: (prev?.refundCount ?? 0) + 1,
+        netAmount: (orig - nextRefunded).clamp(0, 1 << 62),
+        refundIds: [
+          ...?prev?.refundIds,
+          if (tx.id.isNotEmpty) tx.id,
+        ],
+      );
+    }
+    return result;
   }
 }

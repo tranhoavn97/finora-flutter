@@ -566,13 +566,14 @@ class _ZenvestGlassDeckCardState extends State<ZenvestGlassDeckCard> {
     );
   }
 
-  // 2. Widget Chi tiêu, Thu nhập, Số dư (Phong cách UI/UX Apple Glass Bento Mới, Bỏ "Tháng này")
+  // 2. Widget Chi tiêu, Thu nhập, Tổng số dư khả dụng (Tất cả ví không phải thẻ tín dụng)
   Widget _buildExpenseIncomeBalanceStats(bool isDark) {
     final wallets = widget.provider.data.wallets;
-    final cashBalance = wallets
-        .where((w) =>
-            w.type == 'cash' || w.name.toLowerCase().contains('tiền mặt'))
-        .fold<num>(0, (sum, w) => sum + w.balance);
+    final availableTotalBalance = wallets.isNotEmpty
+        ? wallets
+            .where((w) => !w.isCreditCard)
+            .fold<num>(0, (sum, w) => sum + w.balance)
+        : widget.totalBalance;
 
     return Row(
       children: [
@@ -602,8 +603,8 @@ class _ZenvestGlassDeckCardState extends State<ZenvestGlassDeckCard> {
         const SizedBox(width: 8),
         Expanded(
           child: _buildMetricMiniCard(
-            label: 'Số dư ví',
-            amount: cashBalance,
+            label: 'Tổng số dư',
+            amount: availableTotalBalance,
             prefix: '',
             color: const Color(0xFF0284C7),
             icon: Icons.account_balance_wallet_rounded,

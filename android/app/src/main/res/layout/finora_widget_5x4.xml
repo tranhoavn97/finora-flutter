@@ -17,8 +17,8 @@
 
         <FrameLayout
             android:id="@+id/widget_mascot_wrap"
-            android:layout_width="50dp"
-            android:layout_height="50dp"
+            android:layout_width="54dp"
+            android:layout_height="54dp"
             android:background="@drawable/finora_widget_mascot_halo_dark"
             android:padding="2.5dp">
 
@@ -104,10 +104,20 @@
             android:orientation="horizontal">
 
             <ImageView
+                android:id="@+id/widget_btn_privacy"
+                android:layout_width="30dp"
+                android:layout_height="30dp"
+                android:layout_marginEnd="5dp"
+                android:background="@drawable/finora_widget_pill_glass"
+                android:contentDescription="Ẩn / Hiện số tiền"
+                android:padding="6.5dp"
+                android:src="@drawable/ic_widget_eye" />
+
+            <ImageView
                 android:id="@+id/widget_btn_refresh"
                 android:layout_width="30dp"
                 android:layout_height="30dp"
-                android:layout_marginEnd="6dp"
+                android:layout_marginEnd="5dp"
                 android:background="@drawable/finora_widget_pill_glass"
                 android:contentDescription="Làm mới"
                 android:padding="6.5dp"
@@ -785,5 +795,76 @@
             android:text="Mở FINORA hoặc chạm + Ghi để đồng bộ giao dịch gần đây."
             android:textColor="#CBD5E1"
             android:textSize="11sp" />
+    </LinearLayout>
+
+    <!-- Bottom 3-Button Quick Action Command Bar (Expense · Refund · Copilot AI) -->
+    <LinearLayout
+        android:id="@+id/widget_footer_bar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:baselineAligned="false"
+        android:orientation="horizontal">
+
+        <LinearLayout
+            android:id="@+id/widget_footer_add_expense"
+            android:layout_width="0dp"
+            android:layout_height="32dp"
+            android:layout_marginEnd="5dp"
+            android:layout_weight="1"
+            android:background="@drawable/finora_widget_pill_primary"
+            android:gravity="center"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:includeFontPadding="false"
+                android:text="＋ Chi tiêu"
+                android:textColor="#FFFFFFFF"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/widget_footer_add_refund"
+            android:layout_width="0dp"
+            android:layout_height="32dp"
+            android:layout_marginEnd="5dp"
+            android:layout_weight="1"
+            android:background="@drawable/finora_widget_pill_glass"
+            android:gravity="center"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/widget_footer_refund_text"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:includeFontPadding="false"
+                android:text="↩ Hoàn tiền"
+                android:textColor="#5EEAD4"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/widget_footer_open_ai"
+            android:layout_width="0dp"
+            android:layout_height="32dp"
+            android:layout_weight="1"
+            android:background="@drawable/finora_widget_pill_glass"
+            android:gravity="center"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/widget_footer_ai_text"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:includeFontPadding="false"
+                android:text="✨ Hỏi AI"
+                android:textColor="#FFFFFFFF"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+        </LinearLayout>
     </LinearLayout>
 </LinearLayout>

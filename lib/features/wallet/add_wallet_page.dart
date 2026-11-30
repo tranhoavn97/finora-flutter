@@ -554,22 +554,14 @@ class _AddWalletPageState extends State<AddWalletPage> {
       if (widget.wallet != null) {
         final w = widget.wallet!;
         final creditLimit = _parseAmount(_limitCtrl.text);
-        final targetBalance = _parseAmount(_balanceCtrl.text);
-        final targetDebt = _parseAmount(_debtCtrl.text);
-        final editedInitialBalance = w.hasInitialBalance
-            ? (targetBalance == w.balance
-                ? w.initialBalance
-                : w.initialBalance + (targetBalance - w.balance))
-            : w.initialBalance;
-        final editedBalance = targetBalance == w.balance ? w.balance : targetBalance;
-        final editedInitialDebt = w.hasInitialDebt
-            ? (targetDebt == w.currentDebt
-                ? w.initialDebt
-                : (w.initialDebt + (targetDebt - w.currentDebt))
-                    .clamp(0, 1 << 62))
-            : w.initialDebt;
-        final editedCurrentDebt =
-            targetDebt == w.currentDebt ? w.currentDebt : targetDebt;
+        // FINORA 3.1 Ledger Lock:
+        // Balance and initialDebt of existing wallets are strictly locked during
+        // wallet editing so ledger integrity can never be broken by manual edits.
+        // Only credit card `creditLimit` may be increased/adjusted here.
+        final editedInitialBalance = w.initialBalance;
+        final editedBalance = w.balance;
+        final editedInitialDebt = w.initialDebt;
+        final editedCurrentDebt = w.currentDebt;
 
         final normalizedOwner = AddWalletPage.normalizeWalletOwner(_owner, null);
         final normalizedOwnerName =
@@ -747,164 +739,246 @@ class _AddWalletPageState extends State<AddWalletPage> {
                     const SizedBox(height: 12),
                   ],
 
-                  // 2. Hero Amount / Balance Input Card (matching AddTransactionPage hero)
-                  if (!isEditing || isCredit) ...[
-                    Container(
-                      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-                      decoration: BoxDecoration(
-                        color: isDark ? const Color(0xFF1E293B) : Colors.white,
-                        borderRadius: BorderRadius.circular(24),
-                        border: Border.all(
-                          color: accent.withValues(alpha: isDark ? 0.40 : 0.25),
-                          width: 1.1,
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color:
-                                accent.withValues(alpha: isDark ? 0.16 : 0.06),
-                            blurRadius: 16,
-                            offset: const Offset(0, 6),
-                          ),
-                        ],
+                  // 2. Hero Amount / Balance Input Card (locked on edit for normal wallets; credit limit adjustable for credit cards)
+                  Container(
+                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+                    decoration: BoxDecoration(
+                      color: isDark ? const Color(0xFF1E293B) : Colors.white,
+                      borderRadius: BorderRadius.circular(24),
+                      border: Border.all(
+                        color: accent.withValues(alpha: isDark ? 0.40 : 0.25),
+                        width: 1.1,
                       ),
-                      child: Column(
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Flexible(
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 10, vertical: 4),
-                                  decoration: BoxDecoration(
-                                    color: accent,
-                                    borderRadius: BorderRadius.circular(100),
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Container(
-                                        width: 6,
-                                        height: 6,
-                                        decoration: const BoxDecoration(
-                                          shape: BoxShape.circle,
+                      boxShadow: [
+                        BoxShadow(
+                          color:
+                              accent.withValues(alpha: isDark ? 0.16 : 0.06),
+                          blurRadius: 16,
+                          offset: const Offset(0, 6),
+                        ),
+                      ],
+                    ),
+                    child: Column(
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Flexible(
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 10, vertical: 4),
+                                decoration: BoxDecoration(
+                                  color: (isEditing && !isCredit)
+                                      ? const Color(0xFF475569)
+                                      : accent,
+                                  borderRadius: BorderRadius.circular(100),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      (isEditing && !isCredit)
+                                          ? Icons.lock_rounded
+                                          : Icons.circle,
+                                      size: (isEditing && !isCredit) ? 11 : 6,
+                                      color: Colors.white,
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Flexible(
+                                      child: Text(
+                                        isCredit
+                                            ? (isEditing
+                                                ? 'TĂNG / ĐIỀU CHỈNH HẠN MỨC'
+                                                : 'HẠN MỨC TÍN DỤNG')
+                                            : (isEditing
+                                                ? 'SỐ DƯ HIỆN TẠI (ĐÃ KHOÁ)'
+                                                : 'SỐ DƯ BAN ĐẦU'),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontSize: 10.5,
+                                          fontWeight: FontWeight.w800,
+                                          letterSpacing: 0.5,
                                           color: Colors.white,
                                         ),
                                       ),
-                                      const SizedBox(width: 6),
-                                      Flexible(
-                                        child: Text(
-                                          isCredit
-                                              ? 'HẠN MỨC TÍN DỤNG'
-                                              : 'SỐ DƯ BAN ĐẦU',
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(
-                                            fontSize: 10.5,
-                                            fontWeight: FontWeight.w800,
-                                            letterSpacing: 0.5,
-                                            color: Colors.white,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
+                                    ),
+                                  ],
                                 ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Flexible(
+                              child: Text(
+                                _owner == 'wife'
+                                    ? 'Ví của Vợ'
+                                    : (_owner == 'joint'
+                                        ? 'Ví chung'
+                                        : 'Ví của Chồng'),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: isDark
+                                      ? const Color(0xFF94A3B8)
+                                      : const Color(0xFF64748B),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            if (isEditing && !isCredit) ...[
+                              Icon(
+                                Icons.lock_rounded,
+                                size: 20,
+                                color: isDark
+                                    ? const Color(0xFF94A3B8)
+                                    : const Color(0xFF64748B),
                               ),
                               const SizedBox(width: 8),
-                              Flexible(
-                                child: Text(
-                                  _owner == 'wife'
-                                      ? 'Ví của Vợ'
-                                      : (_owner == 'joint'
-                                          ? 'Ví chung'
-                                          : 'Ví của Chồng'),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: 11.5,
-                                    fontWeight: FontWeight.w700,
-                                    color: isDark
-                                        ? const Color(0xFF94A3B8)
-                                        : const Color(0xFF64748B),
-                                  ),
-                                ),
-                              ),
                             ],
-                          ),
-                          const SizedBox(height: 8),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Flexible(
-                                child: IntrinsicWidth(
-                                  child: TextField(
-                                    controller:
-                                        isCredit ? _limitCtrl : _balanceCtrl,
-                                    keyboardType: TextInputType.number,
-                                    textAlign: TextAlign.center,
-                                    inputFormatters: [
-                                      DotSeparatorTextInputFormatter()
+                            Flexible(
+                              child: IntrinsicWidth(
+                                child: TextField(
+                                  controller:
+                                      isCredit ? _limitCtrl : _balanceCtrl,
+                                  readOnly: isEditing && !isCredit,
+                                  enabled: !(isEditing && !isCredit),
+                                  keyboardType: TextInputType.number,
+                                  textAlign: TextAlign.center,
+                                  inputFormatters: [
+                                    DotSeparatorTextInputFormatter()
+                                  ],
+                                  style: TextStyle(
+                                    fontSize: 32,
+                                    fontWeight: FontWeight.w900,
+                                    letterSpacing: -0.8,
+                                    color: (isEditing && !isCredit)
+                                        ? (isDark
+                                            ? const Color(0xFFCBD5E1)
+                                            : const Color(0xFF475569))
+                                        : (isDark
+                                            ? Colors.white
+                                            : const Color(0xFF0F172A)),
+                                    fontFeatures: const [
+                                      FontFeature.tabularFigures()
                                     ],
-                                    style: TextStyle(
+                                  ),
+                                  decoration: InputDecoration(
+                                    hintText: '0',
+                                    hintStyle: TextStyle(
                                       fontSize: 32,
                                       fontWeight: FontWeight.w900,
-                                      letterSpacing: -0.8,
-                                      color: isDark
-                                          ? Colors.white
-                                          : const Color(0xFF0F172A),
-                                      fontFeatures: const [
-                                        FontFeature.tabularFigures()
-                                      ],
+                                      color: (isDark
+                                              ? Colors.white
+                                              : const Color(0xFF0F172A))
+                                          .withValues(alpha: 0.25),
                                     ),
-                                    decoration: InputDecoration(
-                                      hintText: '0',
-                                      hintStyle: TextStyle(
-                                        fontSize: 32,
-                                        fontWeight: FontWeight.w900,
-                                        color: (isDark
-                                                ? Colors.white
-                                                : const Color(0xFF0F172A))
-                                            .withValues(alpha: 0.25),
-                                      ),
-                                      filled: false,
-                                      fillColor: Colors.transparent,
-                                      border: InputBorder.none,
-                                      enabledBorder: InputBorder.none,
-                                      focusedBorder: InputBorder.none,
-                                      errorBorder: InputBorder.none,
-                                      disabledBorder: InputBorder.none,
-                                      focusedErrorBorder: InputBorder.none,
-                                      isDense: true,
-                                      contentPadding: EdgeInsets.zero,
-                                    ),
+                                    filled: false,
+                                    fillColor: Colors.transparent,
+                                    border: InputBorder.none,
+                                    enabledBorder: InputBorder.none,
+                                    focusedBorder: InputBorder.none,
+                                    errorBorder: InputBorder.none,
+                                    disabledBorder: InputBorder.none,
+                                    focusedErrorBorder: InputBorder.none,
+                                    isDense: true,
+                                    contentPadding: EdgeInsets.zero,
                                   ),
                                 ),
                               ),
-                              const SizedBox(width: 6),
-                              Text(
-                                '₫',
-                                style: TextStyle(
-                                  fontSize: 22,
-                                  fontWeight: FontWeight.w800,
-                                  color: accent,
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              '₫',
+                              style: TextStyle(
+                                fontSize: 22,
+                                fontWeight: FontWeight.w800,
+                                color: accent,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        if (isEditing && !isCredit)
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 12, vertical: 7),
+                            decoration: BoxDecoration(
+                              color: isDark
+                                  ? const Color(0xFF0F172A)
+                                  : const Color(0xFFF1F5F9),
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: isDark
+                                    ? Colors.white.withValues(alpha: 0.08)
+                                    : const Color(0xFFE2E8F0),
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                const Icon(
+                                  Icons.verified_user_rounded,
+                                  size: 14,
+                                  color: Color(0xFF10B981),
+                                ),
+                                const SizedBox(width: 6),
+                                Flexible(
+                                  child: Text(
+                                    'Đã khoá sửa tay để bảo toàn sổ cái — số dư tự tính từ giao dịch & đồng bộ ngân hàng',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w600,
+                                      color: isDark
+                                          ? const Color(0xFF94A3B8)
+                                          : const Color(0xFF475569),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          )
+                        else ...[
+                          if (isEditing && isCredit && widget.wallet != null)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 6),
+                              child: Text(
+                                'Khả dụng sau điều chỉnh: ${_formatNumber((_parseAmount(_limitCtrl.text) - widget.wallet!.currentDebt).clamp(0, 999000000000))} ₫ · Dư nợ: ${_formatNumber(widget.wallet!.currentDebt)} ₫',
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                  color: Color(0xFF059669),
                                 ),
                               ),
-                            ],
-                          ),
-                          const SizedBox(height: 8),
+                            ),
                           SingleChildScrollView(
                             scrollDirection: Axis.horizontal,
                             physics: const BouncingScrollPhysics(),
                             child: Row(
                               children: [
-                                for (final chip in const [
-                                  ('+500k', 500000),
-                                  ('+1tr', 1000000),
-                                  ('+5tr', 5000000),
-                                  ('+10tr', 10000000),
-                                  ('+50tr', 50000000),
-                                ])
+                                for (final chip in isCredit
+                                    ? const [
+                                        ('+5tr', 5000000),
+                                        ('+10tr', 10000000),
+                                        ('+20tr', 20000000),
+                                        ('+50tr', 50000000),
+                                        ('+100tr', 100000000),
+                                      ]
+                                    : const [
+                                        ('+500k', 500000),
+                                        ('+1tr', 1000000),
+                                        ('+5tr', 5000000),
+                                        ('+10tr', 10000000),
+                                        ('+50tr', 50000000),
+                                      ])
                                   Padding(
                                     padding: const EdgeInsets.only(right: 6),
                                     child: InkWell(
@@ -940,10 +1014,10 @@ class _AddWalletPageState extends State<AddWalletPage> {
                             ),
                           ),
                         ],
-                      ),
+                      ],
                     ),
-                    const SizedBox(height: 12),
-                  ],
+                  ),
+                  const SizedBox(height: 12),
 
                   // 3. Compact Live Interactive Card Preview
                   _buildInteractiveCardPreview(isDark, isCredit),

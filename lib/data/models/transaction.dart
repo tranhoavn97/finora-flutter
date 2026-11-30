@@ -39,6 +39,10 @@ class TransactionModel {
   final List<String> tags;
   final String? bankTransactionCode;
   final String? rawBankNotification;
+  final String? linkedTransactionId;
+  final String? linkedTransactionNote;
+  final int? linkedTransactionAmount;
+  final int? linkedTransactionDate;
   final String? creatorTag;
   final String? createdBy;
   final String? creatorName;
@@ -84,6 +88,10 @@ class TransactionModel {
     this.tags = const [],
     this.bankTransactionCode,
     this.rawBankNotification,
+    this.linkedTransactionId,
+    this.linkedTransactionNote,
+    this.linkedTransactionAmount,
+    this.linkedTransactionDate,
     this.creatorTag,
     this.createdBy,
     this.creatorName,
@@ -163,6 +171,14 @@ class TransactionModel {
       tags: tags,
       bankTransactionCode: parsedBankCode,
       rawBankNotification: parsedRawNotif,
+      linkedTransactionId: toStringOrNull(d['linkedTransactionId']),
+      linkedTransactionNote: toStringOrNull(d['linkedTransactionNote']),
+      linkedTransactionAmount: d['linkedTransactionAmount'] == null
+          ? null
+          : toMoneyValue(d['linkedTransactionAmount']),
+      linkedTransactionDate: d['linkedTransactionDate'] == null
+          ? null
+          : toLongValue(d['linkedTransactionDate']),
       creatorTag: toStringOrNull(d['creatorTag']),
       createdBy: toStringOrNull(d['createdBy']),
       creatorName: toStringOrNull(d['creatorName']),
@@ -224,6 +240,10 @@ class TransactionModel {
       'tags': mergedTags,
       'bankTransactionCode': bankTransactionCode,
       'rawBankNotification': rawBankNotification,
+      'linkedTransactionId': linkedTransactionId,
+      'linkedTransactionNote': linkedTransactionNote,
+      'linkedTransactionAmount': linkedTransactionAmount,
+      'linkedTransactionDate': linkedTransactionDate,
       'creatorTag': creatorTag,
       'createdBy': createdBy,
       'creatorName': creatorName,
@@ -269,6 +289,10 @@ class TransactionModel {
     List<String>? tags,
     String? bankTransactionCode,
     String? rawBankNotification,
+    String? linkedTransactionId,
+    String? linkedTransactionNote,
+    int? linkedTransactionAmount,
+    int? linkedTransactionDate,
     String? creatorTag,
     String? createdBy,
     String? creatorName,
@@ -314,6 +338,13 @@ class TransactionModel {
       tags: tags ?? this.tags,
       bankTransactionCode: bankTransactionCode ?? this.bankTransactionCode,
       rawBankNotification: rawBankNotification ?? this.rawBankNotification,
+      linkedTransactionId: linkedTransactionId ?? this.linkedTransactionId,
+      linkedTransactionNote:
+          linkedTransactionNote ?? this.linkedTransactionNote,
+      linkedTransactionAmount:
+          linkedTransactionAmount ?? this.linkedTransactionAmount,
+      linkedTransactionDate:
+          linkedTransactionDate ?? this.linkedTransactionDate,
       creatorTag: creatorTag ?? this.creatorTag,
       createdBy: createdBy ?? this.createdBy,
       creatorName: creatorName ?? this.creatorName,
@@ -322,15 +353,21 @@ class TransactionModel {
     );
   }
 
+  bool get isRefund => type == 'refund' || type == 'cashback';
+
   bool get isLinked =>
       (loanId != null && loanId!.isNotEmpty) ||
       (goalId != null && goalId!.isNotEmpty) ||
-      (assetId != null && assetId!.isNotEmpty);
+      (assetId != null && assetId!.isNotEmpty) ||
+      (linkedTransactionId != null && linkedTransactionId!.isNotEmpty);
 
   String? get linkedReason {
     if (loanId != null && loanId!.isNotEmpty) return 'khoản vay / nợ';
     if (goalId != null && goalId!.isNotEmpty) return 'mục tiêu tích lũy';
     if (assetId != null && assetId!.isNotEmpty) return 'tài sản / đầu tư';
+    if (linkedTransactionId != null && linkedTransactionId!.isNotEmpty) {
+      return 'giao dịch chi tiêu gốc';
+    }
     return null;
   }
 }

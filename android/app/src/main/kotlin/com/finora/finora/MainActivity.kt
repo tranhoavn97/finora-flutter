@@ -7,6 +7,8 @@ import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.media.AudioAttributes
+import android.media.SoundPool
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -20,6 +22,40 @@ class MainActivity : FlutterActivity() {
     private var homeWidgetChannel: MethodChannel? = null
     private var pendingNotificationPermResult: MethodChannel.Result? = null
     private val CHANNEL = "com.finora.display/refresh_rate"
+    private val SOUND_CHANNEL = "com.finora/sound"
+    private var soundPool: SoundPool? = null
+    private val soundIds = mutableMapOf<String, Int>()
+    private var targetRefreshMode: String = "120" // "120" | "auto" | "60"
+
+    private fun ensureSoundPool() {
+        if (soundPool != null) return
+        try {
+            val attrs = AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build()
+            val pool = SoundPool.Builder()
+                .setMaxStreams(4)
+                .setAudioAttributes(attrs)
+                .build()
+            soundIds["tx_save"] = pool.load(this, R.raw.finora_tx_save, 1)
+            soundIds["coin_refund"] = pool.load(this, R.raw.finora_coin_refund, 1)
+            soundIds["bank_chime"] = pool.load(this, R.raw.finora_bank_chime, 1)
+            soundIds["budget_ping"] = pool.load(this, R.raw.finora_budget_ping, 1)
+            soundPool = pool
+        } catch (_: Exception) {}
+    }
+
+    private fun playFinoraSound(name: String, volume: Float = 0.85f): Boolean {
+        ensureSoundPool()
+        val id = soundIds[name] ?: return false
+        return try {
+            soundPool?.play(id, volume, volume, 1, 0, 1.0f)
+            true
+        } catch (_: Exception) {
+            false
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -120,6 +156,17 @@ class MainActivity : FlutterActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL).setMethodCallHandler { call, result ->
             when (call.method) {
                 "enable120Hz" -> {
+                    targetRefreshMode = "120"
+                    val appliedRate = requestSmoothDisplay()
+                    result.success(appliedRate)
+                }
+                "setRefreshMode" -> {
+                    val mode = call.argument<String>("mode") ?: "120"
+                    targetRefreshMode = when (mode) {
+                        "60" -> "60"
+                        "auto" -> "auto"
+                        else -> "120"
+                    }
                     val appliedRate = requestSmoothDisplay()
                     result.success(appliedRate)
                 }
@@ -378,12 +425,32 @@ class MainActivity : FlutterActivity() {
                 else -> result.notImplemented()
             }
         }
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, SOUND_CHANNEL).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "play" -> {
+                    val soundName = call.argument<String>("name") ?: "tx_save"
+                    val vol = (call.argument<Double>("volume") ?: 0.85).toFloat().coerceIn(0.05f, 1.0f)
+                    result.success(playFinoraSound(soundName, vol))
+                }
+                "preload" -> {
+                    ensureSoundPool()
+                    result.success(true)
+                }
+                else -> result.notImplemented()
+            }
+        }
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
         bankInboxChannel = null
         homeWidgetChannel = null
         pendingNotificationPermResult = null
+        try {
+            soundPool?.release()
+        } catch (_: Exception) {}
+        soundPool = null
+        soundIds.clear()
         FinoraBankNotificationListenerService.onNotificationReceivedListener = null
         FinoraBankNotificationListenerService.onConnectionStatusChanged = null
         super.cleanUpFlutterEngine(flutterEngine)
@@ -428,15 +495,32 @@ class MainActivity : FlutterActivity() {
                 windowManager.defaultDisplay
             } ?: return 60.0f
 
+            val currentMode = display.mode
             val modes = display.supportedModes
             var bestMode: Display.Mode? = null
             var maxRate = 60.0f
+            val capRate = when (targetRefreshMode) {
+                "60" -> 61.0f
+                else -> 165.5f
+            }
 
-            // Unconditionally find best mode with highest refresh rate up to 165Hz (90Hz / 120Hz / 144Hz)
+            // First pass: match current physical resolution so Samsung/Xiaomi/Pixel LTPO
+            // displays reliably honor preferredDisplayModeId at 120Hz without mode rejection.
             for (m in modes) {
-                if (m.refreshRate > maxRate && m.refreshRate <= 165.5f) {
+                val sameRes = currentMode == null ||
+                    (m.physicalWidth == currentMode.physicalWidth &&
+                        m.physicalHeight == currentMode.physicalHeight)
+                if (sameRes && m.refreshRate > maxRate && m.refreshRate <= capRate) {
                     maxRate = m.refreshRate
                     bestMode = m
+                }
+            }
+            if (bestMode == null) {
+                for (m in modes) {
+                    if (m.refreshRate > maxRate && m.refreshRate <= capRate) {
+                        maxRate = m.refreshRate
+                        bestMode = m
+                    }
                 }
             }
 
@@ -450,7 +534,8 @@ class MainActivity : FlutterActivity() {
 
             // Dynamic lock to highest refresh rate (available on Android 11+)
             try {
-                params.javaClass.getField("preferredMinDisplayRefreshRate").set(params, maxRate)
+                val minRate = if (targetRefreshMode == "60") 60.0f else maxRate
+                params.javaClass.getField("preferredMinDisplayRefreshRate").set(params, minRate)
             } catch (_: Exception) {}
             try {
                 params.javaClass.getField("preferredMaxDisplayRefreshRate").set(params, maxRate)

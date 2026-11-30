@@ -94,6 +94,29 @@ Future<void> showTransactionDetailSheet(
     return;
   }
 
+  if (action == 'refund') {
+    final allTxs = context.read<TransactionProvider>().transactions;
+    final refundMap = WalletRepository.computeExpenseRefundSummary(allTxs);
+    final prevRefunded = refundMap[transaction.id]?.refundedTotal ?? 0;
+    final remaining = (transaction.amount - prevRefunded).clamp(0, transaction.amount);
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        fullscreenDialog: true,
+        builder: (_) => AddTransactionPage(
+          userId: userId,
+          initialType: 'refund',
+          initialWalletId: transaction.walletId,
+          initialCategoryId: transaction.categoryId,
+          initialAmount: remaining > 0 ? remaining : transaction.amount,
+          initialNote:
+              'Hoàn tiền: ${transaction.note?.trim().isNotEmpty == true ? transaction.note!.trim() : (transaction.categoryName ?? 'Giao dịch')}',
+          initialLinkedTransaction: transaction,
+        ),
+      ),
+    );
+    return;
+  }
+
   if (action == 'edit') {
     if (transaction.loanId != null ||
         transaction.goalId != null ||
@@ -1085,6 +1108,171 @@ class _TransactionDetailModalContent extends StatelessWidget {
           ],
 
           const SizedBox(height: 16),
+
+          // 3.5 REFUND LINKED SUMMARY OR 1-TAP REFUND ACTION FOR EXPENSE
+          if (WalletRepository.normalizeTransactionType(transaction.type) ==
+                  'expense' ||
+              transaction.isRefund)
+            Builder(builder: (ctx) {
+              final allTxs = ctx.watch<TransactionProvider>().transactions;
+              final refundMap =
+                  WalletRepository.computeExpenseRefundSummary(allTxs);
+              final summary = refundMap[transaction.id];
+              final isRefundTx = transaction.isRefund;
+              final fmt = NumberFormat('#,##0', 'vi_VN');
+
+              if (isRefundTx &&
+                  (transaction.linkedTransactionId?.isNotEmpty ?? false)) {
+                return Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                  child: Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF0D9488)
+                          .withValues(alpha: isDark ? 0.16 : 0.08),
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(
+                        color: const Color(0xFF0D9488)
+                            .withValues(alpha: isDark ? 0.40 : 0.28),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.reply_rounded,
+                            size: 18, color: Color(0xFF0D9488)),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Hoàn tiền nối giao dịch gốc',
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w800,
+                                  color: isDark
+                                      ? const Color(0xFF5EEAD4)
+                                      : const Color(0xFF0F766E),
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                '${transaction.linkedTransactionNote ?? 'Chi tiêu gốc'}${transaction.linkedTransactionAmount != null ? ' · Gốc ${fmt.format(transaction.linkedTransactionAmount!)} ₫' : ''}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: isDark
+                                      ? const Color(0xFFCBD5E1)
+                                      : const Color(0xFF334155),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              }
+
+              if (WalletRepository.normalizeTransactionType(transaction.type) !=
+                  'expense') {
+                return const SizedBox.shrink();
+              }
+
+              return Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                child: Column(
+                  children: [
+                    if (summary != null && summary.refundedTotal > 0) ...[
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 10),
+                        margin: const EdgeInsets.only(bottom: 8),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF0D9488)
+                              .withValues(alpha: isDark ? 0.16 : 0.08),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: const Color(0xFF0D9488)
+                                .withValues(alpha: 0.30),
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(Icons.replay_rounded,
+                                size: 16, color: Color(0xFF0D9488)),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                'Đã hoàn ${fmt.format(summary.refundedTotal)} ₫ (${summary.refundCount} đợt) · Thực chi ${fmt.format(summary.netAmount)} ₫',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                  color: isDark
+                                      ? const Color(0xFF5EEAD4)
+                                      : const Color(0xFF0F766E),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                    Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        onTap: () {
+                          HapticFeedback.lightImpact();
+                          Navigator.pop(ctx, 'refund');
+                        },
+                        borderRadius: BorderRadius.circular(100),
+                        child: Container(
+                          width: double.infinity,
+                          height: 44,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF0D9488)
+                                .withValues(alpha: isDark ? 0.18 : 0.10),
+                            borderRadius: BorderRadius.circular(100),
+                            border: Border.all(
+                              color: const Color(0xFF0D9488)
+                                  .withValues(alpha: isDark ? 0.45 : 0.32),
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                Icons.replay_rounded,
+                                size: 17,
+                                color: isDark
+                                    ? const Color(0xFF5EEAD4)
+                                    : const Color(0xFF0F766E),
+                              ),
+                              const SizedBox(width: 7),
+                              Text(
+                                'Hoàn tiền cho giao dịch này',
+                                style: TextStyle(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w800,
+                                  fontFamily: 'BeVietnamPro',
+                                  color: isDark
+                                      ? const Color(0xFF5EEAD4)
+                                      : const Color(0xFF0F766E),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            }),
 
           // 4. STADIUM PILL ACTION BUTTONS ROW (Theme Primary Gradient + Crimson Delete)
           Padding(

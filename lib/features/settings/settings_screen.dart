@@ -11,6 +11,7 @@ import '../../core/widgets/premium_widgets.dart';
 import '../../state/theme_controller.dart';
 import '../../state/theme_studio_controller.dart';
 import '../dashboard/extended_hero_cards.dart';
+import 'finora_studio_v2_widgets.dart';
 
 class SettingsScreen extends StatefulWidget {
   final String userId;
@@ -287,6 +288,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
           32,
         ),
         children: [
+          FinoraStudioLivePreviewBanner(
+            studio: studio,
+            isDark: isDark,
+          ),
+          const SizedBox(height: 14),
           // ==========================================
           // PHÂN HỆ 1: CHẾ ĐỘ HIỂN THỊ & CỠ CHỮ (THEME & TYPOGRAPHY)
           // ==========================================
@@ -506,6 +512,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
             ),
 
+            const SizedBox(height: 14),
+            FinoraPerformanceAndSoundCard(
+              studio: studio,
+              isDark: isDark,
+              cardBg: cardBg,
+              borderColor: borderColor,
+              primaryTextColor: primaryTextColor,
+              secondaryTextColor: secondaryTextColor,
+            ),
             const SizedBox(height: 16),
 
             // ==========================================

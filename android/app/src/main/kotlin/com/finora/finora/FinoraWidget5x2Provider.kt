@@ -16,8 +16,13 @@ class FinoraWidget5x2Provider : AppWidgetProvider() {
 
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
-        if (intent.action == FinoraWidgetHelper.ACTION_REFRESH_WIDGETS) {
-            FinoraWidgetHelper.updateAllWidgets(context)
+        when (intent.action) {
+            FinoraWidgetHelper.ACTION_REFRESH_WIDGETS -> {
+                FinoraWidgetHelper.updateAllWidgets(context)
+            }
+            FinoraWidgetHelper.ACTION_TOGGLE_PRIVACY -> {
+                FinoraWidgetHelper.togglePrivacyMode(context)
+            }
         }
     }
 }

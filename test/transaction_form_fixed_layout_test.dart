@@ -127,9 +127,9 @@ void main() {
     for (final label in [
       'Chi tiêu',
       'Thu nhập',
+      'Hoàn tiền',
       'Chuyển',
       'Trả thẻ',
-      'Đầu tư'
     ]) {
       final rect =
           tester.getRect(find.descendant(of: tab, matching: find.text(label)));

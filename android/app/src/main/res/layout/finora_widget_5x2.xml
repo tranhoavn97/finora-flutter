@@ -15,11 +15,11 @@
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
-        <!-- Hero Mascot Halo (42dp circle, crisp 38dp 3D cat mascot) -->
+        <!-- Hero 3D Mascot Halo (46dp circle, crisp 3D Pixar cat mascot) -->
         <FrameLayout
             android:id="@+id/widget_mascot_wrap"
-            android:layout_width="42dp"
-            android:layout_height="42dp"
+            android:layout_width="46dp"
+            android:layout_height="46dp"
             android:background="@drawable/finora_widget_mascot_halo_dark"
             android:padding="2dp">
 
@@ -81,10 +81,20 @@
             android:orientation="horizontal">
 
             <ImageView
+                android:id="@+id/widget_btn_privacy"
+                android:layout_width="30dp"
+                android:layout_height="30dp"
+                android:layout_marginEnd="5dp"
+                android:background="@drawable/finora_widget_pill_glass"
+                android:contentDescription="Ẩn / Hiện số tiền"
+                android:padding="6.5dp"
+                android:src="@drawable/ic_widget_eye" />
+
+            <ImageView
                 android:id="@+id/widget_btn_refresh"
                 android:layout_width="30dp"
                 android:layout_height="30dp"
-                android:layout_marginEnd="6dp"
+                android:layout_marginEnd="5dp"
                 android:background="@drawable/finora_widget_pill_glass"
                 android:contentDescription="Làm mới"
                 android:padding="6.5dp"

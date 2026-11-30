@@ -22,7 +22,9 @@ import kotlin.math.abs
 object FinoraWidgetHelper {
     const val PREFS_WIDGET = "finora_home_widget_prefs"
     private const val KEY_PAYLOAD = "widget_payload_json"
+    private const val KEY_WIDGET_PRIVACY_OVERRIDE = "widget_privacy_override"
     const val ACTION_REFRESH_WIDGETS = "com.finora.app.ACTION_REFRESH_WIDGETS"
+    const val ACTION_TOGGLE_PRIVACY = "com.finora.app.ACTION_TOGGLE_PRIVACY"
 
     data class PendingItem(
         val bankName: String,
@@ -73,6 +75,30 @@ object FinoraWidgetHelper {
     fun savePayload(context: Context, jsonStr: String) {
         val prefs = context.getSharedPreferences(PREFS_WIDGET, Context.MODE_PRIVATE)
         prefs.edit().putString(KEY_PAYLOAD, jsonStr).commit()
+        updateAllWidgets(context)
+    }
+
+    fun togglePrivacyMode(context: Context) {
+        try {
+            val prefs = context.getSharedPreferences(PREFS_WIDGET, Context.MODE_PRIVATE)
+            val raw = prefs.getString(KEY_PAYLOAD, null)
+            val currentHide = if (prefs.contains(KEY_WIDGET_PRIVACY_OVERRIDE)) {
+                prefs.getBoolean(KEY_WIDGET_PRIVACY_OVERRIDE, false)
+            } else {
+                try {
+                    if (raw != null) JSONObject(raw).optBoolean("hideAmounts", false) else false
+                } catch (_: Exception) {
+                    false
+                }
+            }
+            val nextHide = !currentHide
+            prefs.edit().putBoolean(KEY_WIDGET_PRIVACY_OVERRIDE, nextHide).commit()
+            if (raw != null) {
+                val obj = JSONObject(raw)
+                obj.put("hideAmounts", nextHide)
+                prefs.edit().putString(KEY_PAYLOAD, obj.toString()).commit()
+            }
+        } catch (_: Exception) {}
         updateAllWidgets(context)
     }
 
@@ -507,10 +533,22 @@ object FinoraWidgetHelper {
             )
         }
 
-        // Quick Actions (Refresh + Quick Add)
+        // Quick Actions (Privacy Eye + Refresh + Quick Add)
         views.setViewVisibility(
             R.id.widget_actions_group,
             if (style.showQuickActions) View.VISIBLE else View.GONE
+        )
+        views.setInt(
+            R.id.widget_btn_privacy,
+            "setBackgroundResource",
+            if (isLight) R.drawable.finora_widget_pill_glass_light else R.drawable.finora_widget_pill_glass
+        )
+        views.setInt(
+            R.id.widget_btn_privacy,
+            "setColorFilter",
+            if (snap.hideAmounts) Color.parseColor("#F59E0B")
+            else if (isLight) Color.parseColor("#334155")
+            else Color.WHITE
         )
         views.setInt(
             R.id.widget_btn_refresh,
@@ -536,12 +574,41 @@ object FinoraWidgetHelper {
             PendingIntent.FLAG_UPDATE_CURRENT or
                 (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) PendingIntent.FLAG_IMMUTABLE else 0)
         )
+        val privacyIntent = Intent(context, refreshProviderClass).apply {
+            action = ACTION_TOGGLE_PRIVACY
+        }
+        val privacyPi = PendingIntent.getBroadcast(
+            context,
+            requestBase + 5,
+            privacyIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or
+                (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) PendingIntent.FLAG_IMMUTABLE else 0)
+        )
 
         views.setOnClickPendingIntent(R.id.widget_root, openHomePi)
         views.setOnClickPendingIntent(R.id.widget_header, openHomePi)
         views.setOnClickPendingIntent(R.id.widget_pending_card, openInboxPi)
         views.setOnClickPendingIntent(R.id.widget_btn_quick_add, quickAddPi)
         views.setOnClickPendingIntent(R.id.widget_btn_refresh, refreshPi)
+        views.setOnClickPendingIntent(R.id.widget_btn_privacy, privacyPi)
+
+        if (is5x4) {
+            val quickRefundPi = createLaunchPendingIntent(context, requestBase + 6, "add_refund", false)
+            val openAiPi = createLaunchPendingIntent(context, requestBase + 7, "open_ai_copilot", false)
+            views.setOnClickPendingIntent(R.id.widget_footer_add_expense, quickAddPi)
+            views.setOnClickPendingIntent(R.id.widget_footer_add_refund, quickRefundPi)
+            views.setOnClickPendingIntent(R.id.widget_footer_open_ai, openAiPi)
+            views.setViewVisibility(
+                R.id.widget_footer_bar,
+                if (style.showQuickActions) View.VISIBLE else View.GONE
+            )
+            val footerGlassBg = if (isLight) R.drawable.finora_widget_pill_glass_light else R.drawable.finora_widget_pill_glass
+            val footerTextColor = if (isLight) Color.parseColor("#0F172A") else Color.WHITE
+            views.setInt(R.id.widget_footer_add_refund, "setBackgroundResource", footerGlassBg)
+            views.setInt(R.id.widget_footer_open_ai, "setBackgroundResource", footerGlassBg)
+            views.setTextColor(R.id.widget_footer_refund_text, if (isLight) Color.parseColor("#0F766E") else Color.parseColor("#5EEAD4"))
+            views.setTextColor(R.id.widget_footer_ai_text, footerTextColor)
+        }
     }
 
     private fun bindPendingHeaderVisuals(views: RemoteViews, snap: WidgetSnapshot) {

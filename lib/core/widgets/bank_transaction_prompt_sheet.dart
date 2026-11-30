@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 
 import '../services/bank_notification_parser.dart';
 import '../services/bank_sync_service.dart';
+import '../services/smart_category_classifier.dart';
 import '../utils/formatters.dart';
 import '../utils/search.dart';
 import 'bank_icon.dart';
@@ -438,6 +439,24 @@ class _BankTransactionPromptSheetState
         pool.any((c) => _catKey(c) == _selectedCategoryId)) {
       return;
     }
+
+    // FINORA 3.1: 3-tier smart category auto-detection (personal memory + vnlogos + VN keywords)
+    try {
+      final history = context.read<TransactionProvider?>()?.transactions ??
+          const <TransactionModel>[];
+      final rawInput =
+          '${widget.tx.suggestedMerchant ?? ''} ${widget.tx.note} ${widget.tx.rawNotificationText} ${_noteCtrl.text}';
+      final hit = SmartCategoryClassifier.classify(
+        rawText: rawInput,
+        categories: pool,
+        history: history,
+        txType: _selectedType == 'income' ? 'income' : 'expense',
+      );
+      if (hit != null) {
+        _selectedCategoryId = _catKey(hit.category);
+        return;
+      }
+    } catch (_) {}
 
     final textLower =
         '${widget.tx.note} ${_bankCodeCtrl.text} ${_noteCtrl.text}'
