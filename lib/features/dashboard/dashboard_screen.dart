@@ -33,6 +33,7 @@ import '../../state/widget_style_controller.dart';
 import '../../state/theme_studio_controller.dart';
 import '../../state/transaction_provider.dart';
 import '../../data/services/finora_nlp_engine.dart';
+import 'widgets/finora_3_intelligence_card.dart';
 import 'dashboard_theme_painters.dart';
 import 'bento_luxury_deck_card.dart';
 import 'extended_hero_cards.dart';
@@ -498,6 +499,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             children: [
               ...(() {
                 final List<Widget> moduleWidgets = [];
+                var insertedFinora3 = false;
                 for (final modId in studio.dashboardOrder) {
                   final w = _buildDashboardModule(
                     modId,
@@ -516,6 +518,27 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       moduleWidgets.add(SizedBox(height: moduleGap));
                     }
                     moduleWidgets.add(w);
+                    if (!insertedFinora3) {
+                      insertedFinora3 = true;
+                      moduleWidgets.add(SizedBox(height: moduleGap));
+                      moduleWidgets.add(
+                        Finora3IntelligenceCard(
+                          wallets: d.wallets,
+                          transactions: txList,
+                          onQuickDraft: (draft) {
+                            Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => AddTransactionPage(
+                                  userId: widget.userId,
+                                  initialType: draft.type,
+                                  initialWalletId: draft.walletId,
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      );
+                    }
                   }
                 }
                 return moduleWidgets;

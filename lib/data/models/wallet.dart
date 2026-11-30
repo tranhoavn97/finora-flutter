@@ -25,6 +25,8 @@ class Wallet {
   final int statementDay;
   final int paymentDueDay;
   final int minimumPaymentPercent;
+  final String visibility; // 'private' | 'shared_summary' | 'shared_full'
+  final String? ownerUid;
   final int createdAt;
   final int updatedAt;
 
@@ -51,6 +53,8 @@ class Wallet {
     this.statementDay = 1,
     this.paymentDueDay = 15,
     this.minimumPaymentPercent = 5,
+    this.visibility = 'shared_full',
+    this.ownerUid,
     this.createdAt = 0,
     this.updatedAt = 0,
   });
@@ -93,12 +97,23 @@ class Wallet {
       statementDay: maxInt(toLongValue(d['statementDay']), 1),
       paymentDueDay: maxInt(toLongValue(d['paymentDueDay']), 1),
       minimumPaymentPercent: maxInt(toLongValue(d['minimumPaymentPercent']), 5),
+      visibility: toStringValue(d['visibility']).isEmpty
+          ? 'shared_full'
+          : toStringValue(d['visibility']),
+      ownerUid: toStringOrNull(d['ownerUid'] ?? d['userId']),
       createdAt: toLongValue(d['createdAt']),
       updatedAt: toLongValue(d['updatedAt']),
     );
   }
 
-  Wallet copyWith({int? balance, int? currentDebt, String? iconUrl}) => Wallet(
+  Wallet copyWith({
+    int? balance,
+    int? currentDebt,
+    String? iconUrl,
+    String? visibility,
+    String? ownerUid,
+  }) =>
+      Wallet(
         id: id,
         name: name,
         type: type,
@@ -121,6 +136,8 @@ class Wallet {
         statementDay: statementDay,
         paymentDueDay: paymentDueDay,
         minimumPaymentPercent: minimumPaymentPercent,
+        visibility: visibility ?? this.visibility,
+        ownerUid: ownerUid ?? this.ownerUid,
         createdAt: createdAt,
         updatedAt: updatedAt,
       );
