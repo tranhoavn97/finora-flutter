@@ -44,6 +44,7 @@ class WalletRepository {
         'logoUrl': wallet.iconUrl,
         'creditLimit': wallet.creditLimit,
         'initialDebt': wallet.initialDebt,
+        'rawInitialDebt': wallet.initialDebt,
         'currentDebt': wallet.initialDebt,
         'statementDay': wallet.statementDay,
         'paymentDueDay': wallet.paymentDueDay,
@@ -67,6 +68,7 @@ class WalletRepository {
         'iconUrl': wallet.iconUrl,
         'logoUrl': wallet.iconUrl,
         'initialBalance': wallet.initialBalance,
+        'rawInitialBalance': wallet.initialBalance,
         'balance': wallet.initialBalance,
         'createdAt': ts,
         'updatedAt': ts,
@@ -141,6 +143,102 @@ class WalletRepository {
       userId: userId,
       collection: 'wallets',
       documentId: walletId,
+    );
+  }
+
+  /// Explicitly reconciles a cash/bank wallet to a verified real-world balance
+  /// (e.g. from a bank notification `balanceAfter` or manual balance calibration),
+  /// persisting `initialBalance`, `rawInitialBalance`, and `balance` atomically
+  /// so Web and Flutter derive the exact same balance on every future read.
+  Future<void> reconcileWalletBalance(
+    String userId,
+    String walletId, {
+    required int initialBalance,
+    required int balance,
+    String? familyId,
+  }) async {
+    await SupabaseBridge.saveUserDocument(
+      userId: userId,
+      collection: 'wallets',
+      documentId: walletId,
+      data: {
+        'initialBalance': initialBalance,
+        'rawInitialBalance': initialBalance,
+        'balance': balance,
+        'updatedAt': DateTime.now().toUtc().toIso8601String(),
+      },
+    );
+  }
+
+  /// Computes the exact `(initialBalance, balance, expectedAfter, diff)` patch
+  /// required so that after recording a transaction (`txType`, `txAmount`), the
+  /// wallet's derived balance equals `targetEndBalance` identically on Web & Flutter
+  /// — including legacy wallets where `hasInitialBalance == false`.
+  static ({int initialBalance, int balance, int expectedAfter, int diff})
+      computeBalanceSyncPatch({
+    required Wallet wallet,
+    required int targetEndBalance,
+    required String txType,
+    required int txAmount,
+    required List<TransactionModel> existingTransactions,
+    required List<Wallet> allWallets,
+  }) {
+    final normalizedType = normalizeTransactionType(txType);
+    final int txDelta;
+    if (normalizedType == 'balance_only') {
+      txDelta = 0;
+    } else if (normalizedType == 'income' ||
+        normalizedType == 'borrowing' ||
+        normalizedType == 'loan_repayment_received') {
+      txDelta = txAmount;
+    } else {
+      txDelta = -txAmount;
+    }
+
+    // Compute live wallet balance from the current ledger before the new tx
+    final pool = allWallets.any((w) => w.id == wallet.id)
+        ? allWallets
+        : [...allWallets, wallet];
+    final computedPool = computeWalletsWithBalances(pool, existingTransactions);
+    final liveWallet = computedPool.firstWhere(
+      (w) => w.id == wallet.id,
+      orElse: () => wallet,
+    );
+
+    final expectedAfter = liveWallet.balance + txDelta;
+    final diff = targetEndBalance - expectedAfter;
+
+    // Derive exact cumulative delta of existing transactions on this wallet
+    // (works for BOTH derived wallets and legacy wallets where !hasInitialBalance).
+    final zeroBaselinePool = pool
+        .map((w) => w.id == wallet.id
+            ? Wallet(
+                id: w.id,
+                name: w.name,
+                type: w.type,
+                owner: w.owner,
+                ownerName: w.ownerName,
+                hasExplicitOwner: w.hasExplicitOwner,
+                hasExplicitOwnerName: w.hasExplicitOwnerName,
+                initialBalance: 0,
+                hasInitialBalance: true,
+                balance: 0,
+              )
+            : w)
+        .toList();
+    final zeroComputed =
+        computeWalletsWithBalances(zeroBaselinePool, existingTransactions);
+    final existingLedgerDelta = zeroComputed
+        .firstWhere((w) => w.id == wallet.id, orElse: () => zeroBaselinePool.first)
+        .balance;
+
+    final newInitialBalance =
+        targetEndBalance - (existingLedgerDelta + txDelta);
+    return (
+      initialBalance: newInitialBalance,
+      balance: targetEndBalance,
+      expectedAfter: expectedAfter,
+      diff: diff,
     );
   }
 
@@ -292,7 +390,10 @@ class WalletRepository {
               nonEmpty(tx.fromWalletId) ?? tx.walletId,
               nonEmpty(tx.fromWalletName) ?? tx.walletName,
               owner: tx.fromOwner ?? tx.owner);
-          final to = resolve(tx.toWalletId, tx.toWalletName, owner: tx.toOwner);
+          final to = resolve(
+              nonEmpty(tx.toWalletId) ?? tx.creditCardId,
+              nonEmpty(tx.toWalletName) ?? tx.creditCardName,
+              owner: tx.toOwner);
           if (from != null) {
             from.isCreditCard
                 ? addDebt(from.id, amount)

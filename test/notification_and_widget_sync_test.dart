@@ -202,7 +202,7 @@ void main() {
               'id': 'ncb-unrec-1',
               'package': 'com.ncb.izimobile',
               'title': 'NCB iziMobile',
-              'text': 'Thông báo bảo trì hệ thống định kỳ',
+              'text': 'Tài khoản tiết kiệm 123456 hiện có 50,000,000 VND',
               'timestamp': DateTime.now().millisecondsSinceEpoch,
             }),
           ];

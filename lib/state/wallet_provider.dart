@@ -125,6 +125,27 @@ class WalletProvider extends ChangeNotifier {
     }
   }
 
+  Future<void> reconcileWalletBalance(
+    String userId,
+    String id, {
+    required int initialBalance,
+    required int balance,
+  }) async {
+    try {
+      await _walletRepo.reconcileWalletBalance(
+        userId,
+        id,
+        initialBalance: initialBalance,
+        balance: balance,
+        familyId: _familyId,
+      );
+      _events.add('Đã đồng bộ số dư ví chuẩn xác');
+    } catch (e) {
+      _events.add('Lỗi đồng bộ số dư ví');
+      rethrow;
+    }
+  }
+
   Future<void> deleteWallet(String userId, String id) async {
     try {
       await _walletRepo.deleteWallet(userId, id, familyId: _familyId);

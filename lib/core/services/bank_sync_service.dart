@@ -505,6 +505,19 @@ class BankSyncService extends ChangeNotifier {
       final text = map['text']?.toString() ?? '';
       final timestampMs = (map['timestamp'] as num?)?.toInt();
 
+      // Drop promotional/ad/OTP/login/app-update pushes silently so ads NEVER pollute pending/unrecognized queues!
+      if (BankNotificationParser.isPromotionalOrIgnored(title, text)) {
+        unawaited(_acknowledgeNativeQuietly([id]));
+        return;
+      }
+
+      final foldedCheck = BankNotificationParser.foldVietnamese('$title\n$text')
+          .replaceAll('₫', 'd')
+          .replaceAll('−', '-')
+          .replaceAll('–', '-');
+      final isStaticBalance =
+          BankNotificationParser.isStaticBalanceOnlyMessage(foldedCheck);
+
       final parsed = BankNotificationParser.parse(
         rawId: id,
         packageName: pkg,
@@ -513,6 +526,17 @@ class BankSyncService extends ChangeNotifier {
         timestampMs: timestampMs,
       );
       if (parsed == null || parsed.amount <= 0) {
+        // Only keep unrecognized notices that actually carry a balance or money figure;
+        // drop generic non-financial bank announcements silently.
+        final hasBalance =
+            BankNotificationParser.extractBalanceAfter('$title\n$text') != null;
+        final hasCurrency = RegExp(r'\d[\d.,]*\s*(?:vnd|d\b|dong)',
+                caseSensitive: false)
+            .hasMatch(foldedCheck);
+        if (!hasBalance && !hasCurrency && !isStaticBalance) {
+          unawaited(_acknowledgeNativeQuietly([id]));
+          return;
+        }
         _unrecognized[id] = (title: title, text: text);
         unawaited(
           _pushUnrecognizedToCloud(

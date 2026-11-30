@@ -1,3 +1,5 @@
+import '../constants/vnlogos_registry.dart';
+
 /// Represents a parsed financial transaction from a bank or e-commerce push notification.
 class ParsedBankTransaction {
   final String rawId;
@@ -294,10 +296,10 @@ class BankNotificationParser {
           (m) => 'bd_tk_acct',
         );
 
-    // 1. Explicit Ending-Balance Keywords (Highest Confidence — e.g. SD khả dụng, SDKD, Số dư cuối, Số dư sau GD, Số dư thực tế, Số dư hiện tại, Số dư hiện có, Số dư TK tiết kiệm hiện tại)
+    // 1. Explicit Ending-Balance Keywords (Highest Confidence — e.g. SD khả dụng, SDKD, Số dư cuối, Số dư sau GD, Số dư thực tế, Số dư hiện tại, Số dư hiện có, Số dư ví, Số dư mới, Số dư TK tiết kiệm hiện tại)
     // Supports optional "TK [tiết kiệm] <acct>" before or after keyword, and ":", "=", " - ", "la", or space separator, and optional "+" prefix on positive balance.
     final explicitMatches = RegExp(
-      r'\b(?:(?:so\s*du|sd)\s+(?:(?:(?:tk|tai\s*khoan|so)(?:\s+(?:tiet\s+kiem|tich\s+luy|thanh\s+toan|tin\s+dung))?(?:\s+[0-9a-zxX*.-]{3,24})?\s+)?(?:kha\s+dung|cuoi(?:\s+ky)?|sau\s+gd|sau\s+giao\s+dich|thuc\s+te|hien\s+tai|hien\s+co|con\s+lai|moi))|sdkd|sdtt|sdc|available\s+balance|avail\s+bal|ending\s+balance|han\s*muc\s*(?:con\s*lai|kha\s*dung))(?:\s+(?:tk|tai\s*khoan|so)(?:\s+(?:tiet\s+kiem|tich\s+luy|thanh\s+toan|tin\s+dung))?(?:\s+[0-9a-zxX*.-]{3,24})?)?\s*(?:[:=]|\s+-\s+|\bla\b|\s)\s*([+-]?\s*\d(?:[\d.,\s]*\d)?)\s*(?:vnd|d\b|dong)?',
+      r'\b(?:(?:so\s*du|sd)\s+(?:(?:(?:tk|tai\s*khoan|so|vi)(?:\s+(?:tiet\s+kiem|tich\s+luy|thanh\s+toan|tin\s+dung|momo|zalopay|shopeepay|vnpay))?(?:\s+[0-9a-zxX*.-]{3,24})?\s+)?(?:kha\s+dung|cuoi(?:\s+ky)?|sau\s+gd|sau\s+giao\s+dich|thuc\s+te|hien\s+tai|hien\s+co|con\s+lai|moi)|vi(?:\s+(?:momo|zalopay|shopeepay|vnpay))?)|sdkd|sdtt|sdc|available\s+balance|avail\s+bal|ending\s+balance|han\s*muc\s*(?:con\s*lai|kha\s*dung))(?:\s+(?:tk|tai\s*khoan|so|vi)(?:\s+(?:tiet\s+kiem|tich\s+luy|thanh\s+toan|tin\s+dung))?(?:\s+[0-9a-zxX*.-]{3,24})?)?\s*(?:[:=]|\s+-\s+|\bla\b|\s)\s*([+-]?\s*\d(?:[\d.,\s]*\d)?)\s*(?:vnd|d\b|dong)?',
       caseSensitive: false,
     ).allMatches(masked);
 
@@ -442,8 +444,11 @@ class BankNotificationParser {
         lower.contains('tra the tin dung');
   }
 
-  /// Detect merchant from notification content or package
+  /// Detect merchant from notification content or package using vnlogos 179+ brand registry first.
   static String? suggestMerchant(String combined, String pkg) {
+    final brand = VnLogosRegistry.matchBrandInText(combined);
+    if (brand != null) return brand.name;
+
     final lower = '$combined $pkg'.toLowerCase();
     if (lower.contains('shopee')) return 'Shopee';
     if (lower.contains('tiktok')) return 'TikTok Shop';
@@ -714,7 +719,7 @@ class BankNotificationParser {
       (
         code: 'sacombank',
         name: 'Sacombank',
-        pkgs: ['sacombank'],
+        pkgs: ['sacombank', 'stb.sacombankpay'],
         keywords: ['sacombank pay', 'sacombank', r'\bstb\b']
       ),
       (
@@ -738,7 +743,7 @@ class BankNotificationParser {
       (
         code: 'shb',
         name: 'SHB',
-        pkgs: ['vn.shb', 'shb.mbanking', 'shbmobile'],
+        pkgs: ['vn.shb', 'shb.mbanking', 'shbmobile', 'com.shb'],
         keywords: ['shb mobile', 'shb saigon', r'\bshb\b']
       ),
       (
@@ -768,7 +773,7 @@ class BankNotificationParser {
       (
         code: 'lpbank',
         name: 'LPBank',
-        pkgs: ['lienviet', 'lpbank', 'vn.com.lpb'],
+        pkgs: ['lienviet', 'lpbank', 'vn.com.lpb', 'com.lpb.'],
         keywords: ['lpbank', 'lienvietpostbank', 'lien viet', r'\blpb\b']
       ),
       (
@@ -1142,6 +1147,77 @@ class BankNotificationParser {
     return (code: 'bank', name: title.isNotEmpty ? title : 'Ngân hàng');
   }
 
+  static final RegExp _promoOrNoiseRegex = RegExp(
+    r'khong thanh cong|that bai|failed|tu choi giao dich|bi huy|'
+    r'uu dai|khuyen mai|voucher|ma giam gia|giam ngay|giam den|giam toi|'
+    r'hoan den|hoan ngay|hoan toi|hoan tien den|hoan tien len den|'
+    r'tang ngay|tang den|tang toi|qua tang|nhan qua|doi qua|'
+    r'co hoi trung|trung thuong|quay so|vong quay|mini game|minigame|'
+    r'flash sale|sieu sale|deal hot|san deal|sieu hoi|'
+    r'mung sinh nhat|chuc mung sinh nhat|happy birthday|'
+    r'dac quyen|tich diem|diem thuong|hang hoi vien|'
+    r'mo the ngay|mo the nhan|phat hanh the|nang han muc|'
+    r'vay nhanh|vay tin chap|vay tieu dung|goi vay|han muc vay|'
+    r'lai suat uu dai|lai suat chi tu|lai suat hap dan|tra gop 0%|'
+    r'mo so tiet kiem|gui tiet kiem ngay|tiet kiem online nhan|'
+    r'kham pha ngay|xem ngay|nhan ngay|bam de nhan|tham gia ngay|'
+    r'dang ky ngay|mo ngay|trai nghiem ngay|san ngay|'
+    r'chuong trinh|the le|doc quyen|ban tin|thong cao|'
+    r'cap nhat ung dung|phien ban moi|bao tri he thong|nang cap he thong|'
+    r'dang nhap thanh cong|dang nhap tren thiet bi|thiet bi moi|'
+    r'thay doi mat khau|xac thuc sinh trac|sinh trac hoc|cap nhat cccd|'
+    r'nhac lich|den han thanh toan|sap den han|khao sat|danh gia dich vu',
+    caseSensitive: false,
+  );
+
+  /// Returns true when a bank/e-wallet push notification is a marketing promo,
+  /// loan offer, voucher, OTP, security alert, login notice, or failed tx.
+  static bool isPromotionalOrIgnored(String title, String text) {
+    final combined = '$title\n$text';
+    final folded = foldVietnamese(combined)
+        .replaceAll('₫', 'd')
+        .replaceAll('−', '-')
+        .replaceAll('–', '-');
+    if (folded.trim().isEmpty) return true;
+
+    // 1. Always drop OTP / security credentials
+    if (folded.contains('otp') ||
+        folded.contains('ma xac thuc') ||
+        folded.contains('password') ||
+        folded.contains('mat khau') ||
+        folded.contains('canh bao bao mat') ||
+        folded.contains('verification code') ||
+        folded.contains('security code')) {
+      return true;
+    }
+
+    // 2. Always drop failed / declined notices even if they mention an amount
+    if (RegExp(r'khong thanh cong|that bai|failed|tu choi giao dich|bi huy',
+            caseSensitive: false)
+        .hasMatch(folded)) {
+      return true;
+    }
+
+    // 3. Explicit executed balance fluctuation (signed delta + ending balance)
+    // overrides incidental promo words inside a user's transfer memo (ND: ...).
+    final hasSignedDelta = RegExp(
+      r'(?<![\d/.-])[+-]\s*\d(?:[\d.,\s]*\d)?\s*(?:vnd|d\b|dong)?',
+      caseSensitive: false,
+    ).hasMatch(folded);
+    final hasBalance = extractBalanceAfter(combined) != null;
+    final hasExecutedFluctuation = (hasSignedDelta && hasBalance) ||
+        (folded.contains('bien dong so du') && hasSignedDelta) ||
+        (RegExp(r'\bgd\s*[:=]?\s*[+-]\s*\d', caseSensitive: false)
+                .hasMatch(folded) &&
+            hasBalance);
+    if (hasExecutedFluctuation) return false;
+
+    // 4. Reject marketing / promo / loan / login / update notifications
+    if (_promoOrNoiseRegex.hasMatch(folded)) return true;
+
+    return false;
+  }
+
   /// Primary parsing entrypoint
   static ParsedBankTransaction? parse({
     required String rawId,
@@ -1152,33 +1228,19 @@ class BankNotificationParser {
   }) {
     if (text.isEmpty && title.isEmpty) return null;
 
+    if (isPromotionalOrIgnored(title, text)) return null;
+
     final combined = '$title\n$text';
     final foldedCombined = foldVietnamese(combined)
         .replaceAll('₫', 'd')
         .replaceAll('−', '-')
         .replaceAll('–', '-');
 
-    // Drop security / OTP notices
-    if (foldedCombined.contains('otp') ||
-        foldedCombined.contains('ma xac thuc') ||
-        foldedCombined.contains('password') ||
-        foldedCombined.contains('mat khau') ||
-        foldedCombined.contains('canh bao bao mat') ||
-        foldedCombined.contains('verification code') ||
-        foldedCombined.contains('security code')) {
-      return null;
-    }
-
     final bank = resolveBank(packageName, title, text);
     final dt = timestampMs != null
         ? DateTime.fromMillisecondsSinceEpoch(timestampMs)
         : DateTime.now();
 
-    // Require a transaction direction; never treat an offer or a balance as spending.
-    if (RegExp(
-            r'khong thanh cong|that bai|failed|uu dai|khuyen mai|voucher|ma giam gia',
-            caseSensitive: false)
-        .hasMatch(foldedCombined)) return null;
     final normalized = combined.replaceAll('−', '-').replaceAll('–', '-');
     // Pure static balance statements ("Số dư tài khoản tiết kiệm 50.000.000 VND",
     // "Số dư tài khoản tiết kiệm - 50,000,000 VND", "Số dư: -50.000 VND")

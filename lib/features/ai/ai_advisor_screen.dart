@@ -10,6 +10,7 @@ import '../../core/utils/formatters.dart';
 import '../../core/widgets/finora_mascot.dart';
 import '../../core/widgets/finora_unified_pickers.dart';
 import '../../core/widgets/glass_widgets.dart';
+import '../../data/services/ai_3_service.dart';
 import '../../data/services/local_assistant_service.dart';
 import 'assistant_response_body.dart';
 import '../../data/services/finora_nlp_engine.dart';
@@ -17,7 +18,11 @@ import '../../data/models/category.dart';
 import '../../data/models/finance_models.dart';
 import '../../data/models/transaction.dart';
 import '../../data/models/wallet.dart';
+import '../../state/dashboard_provider.dart';
+import '../../state/family_provider.dart';
+import '../../state/more_provider.dart';
 import '../../state/transaction_provider.dart';
+import '../../state/wallet_provider.dart';
 import '../../state/budget_provider.dart';
 import '../../state/theme_studio_controller.dart';
 import '../../core/theme/finora_tokens.dart';
@@ -105,35 +110,102 @@ class _AiAdvisorScreenState extends State<AiAdvisorScreen> {
 
     try {
       final txProvider = context.read<TransactionProvider>();
-      final budgetProvider = context.read<BudgetProvider?>();
-      final answer = LocalAssistantService.reply(
+      final dashProvider = Provider.of<DashboardProvider?>(context, listen: false);
+      final walletProvider = Provider.of<WalletProvider?>(context, listen: false);
+      final moreProvider = Provider.of<MoreProvider?>(context, listen: false);
+      final budgetProvider = Provider.of<BudgetProvider?>(context, listen: false);
+      final familyProvider = Provider.of<FamilyProvider?>(context, listen: false);
+
+      // Merge live loaded data across providers so AI NEVER reports "chưa có dữ liệu"
+      // while DashboardProvider or WalletProvider already holds the user's ledger!
+      final liveWallets = walletProvider != null && walletProvider.wallets.isNotEmpty
+          ? walletProvider.wallets
+          : (dashProvider != null && dashProvider.data.wallets.isNotEmpty
+              ? dashProvider.data.wallets
+              : txProvider.wallets);
+
+      final txCandidates = <List<TransactionModel>>[
+        txProvider.transactions,
+        if (dashProvider != null) dashProvider.data.allTransactions,
+        if (walletProvider != null) walletProvider.transactions,
+      ]..sort((a, b) => b.length.compareTo(a.length));
+      final liveTxs = txCandidates.first;
+
+      final liveCategories = txProvider.categories.isNotEmpty
+          ? txProvider.categories
+          : (moreProvider?.categories ?? const <Category>[]);
+
+      final liveBudgets =
+          budgetProvider?.budgetsWithSpent.map((b) => b.budget).toList() ??
+              const <Budget>[];
+
+      final hasAnyLoadedData = liveWallets.isNotEmpty ||
+          liveTxs.isNotEmpty ||
+          (!txProvider.isRefreshing && txProvider.error == null) ||
+          (dashProvider != null && !dashProvider.isLoading);
+
+      // 1. Check local assistant first for instant transaction-draft creation
+      final localAnswer = LocalAssistantService.reply(
         prompt: cleanPrompt,
-        transactions: txProvider.transactions,
-        wallets: txProvider.wallets,
-        categories: txProvider.categories,
-        dataReady: !txProvider.isRefreshing && txProvider.error == null,
+        transactions: liveTxs,
+        wallets: liveWallets,
+        categories: liveCategories,
+        dataReady: hasAnyLoadedData,
         now: DateTime.now(),
         previousPrompt: _conversationPrompt,
-        budgets:
-            budgetProvider?.budgetsWithSpent.map((b) => b.budget).toList() ??
-                const [],
+        budgets: liveBudgets,
         budgetsReady: budgetProvider != null &&
-            !budgetProvider.isRefreshing &&
-            budgetProvider.error == null,
+            (liveBudgets.isNotEmpty ||
+                (!budgetProvider.isRefreshing && budgetProvider.error == null)),
       );
-      if (mounted) {
-        setState(() {
-          _messages.add((text: answer.text, user: false, source: 'local'));
-          _conversationPrompt = answer.contextPrompt ?? cleanPrompt;
-          _pendingTransactions = answer.transactions;
-          _draftIds.clear();
-          _draftWalletIds.clear();
-          _draftCategoryIds.clear();
-          for (var i = 0; i < answer.transactions.length; i++) {
-            _draftIds[answer.transactions[i]] =
-                'ai_${DateTime.now().microsecondsSinceEpoch}_$i';
-          }
-        });
+
+      if (localAnswer.transactions.isNotEmpty) {
+        if (mounted) {
+          setState(() {
+            _messages.add((text: localAnswer.text, user: false, source: 'local'));
+            _conversationPrompt = localAnswer.contextPrompt ?? cleanPrompt;
+            _pendingTransactions = localAnswer.transactions;
+            _draftIds.clear();
+            _draftWalletIds.clear();
+            _draftCategoryIds.clear();
+            for (var i = 0; i < localAnswer.transactions.length; i++) {
+              _draftIds[localAnswer.transactions[i]] =
+                  'ai_${DateTime.now().microsecondsSinceEpoch}_$i';
+            }
+          });
+        }
+      } else {
+        // 2. Route questions & analysis through FINORA AI 3.0 (Gemini 2.5 Flash -> OpenAI -> Engine 3.0)
+        final history = _messages
+            .where((m) => m.source != 'status')
+            .take(8)
+            .map((m) => {
+                  'role': m.user ? 'user' : 'assistant',
+                  'text': m.text,
+                })
+            .toList();
+        final ai3Reply = await Ai3Service.ask(
+          message: cleanPrompt,
+          wallets: liveWallets,
+          transactions: liveTxs,
+          categories: liveCategories,
+          budgets: liveBudgets,
+          familyMembers: familyProvider?.members ?? const [],
+          history: history,
+        );
+        final replyText = ai3Reply.provider != 'local_engine'
+            ? ai3Reply.text
+            : (ai3Reply.text.trim().isNotEmpty ? ai3Reply.text : localAnswer.text);
+        if (mounted) {
+          setState(() {
+            _messages.add((
+              text: replyText,
+              user: false,
+              source: ai3Reply.provider,
+            ));
+            _conversationPrompt = cleanPrompt;
+          });
+        }
       }
     } catch (error) {
       if (mounted)

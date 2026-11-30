@@ -2,10 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../../data/models/category.dart';
+import '../../data/models/finance_models.dart';
 import '../../data/models/transaction.dart';
 import '../../data/models/wallet.dart';
 import '../../data/services/ai_3_service.dart';
 import '../../data/services/ai_memory_3.dart';
+import '../../state/budget_provider.dart';
+import '../../state/dashboard_provider.dart';
 import '../../state/family_provider.dart';
 import '../../state/more_provider.dart';
 import '../../state/transaction_provider.dart';
@@ -18,19 +21,32 @@ import 'bank_icon.dart';
 Future<void> showFinoraAiOmnibarSheet(
   BuildContext context, {
   void Function(QuickDraftCommand draft)? onConfirmDraft,
+  List<Wallet>? initialWallets,
+  List<TransactionModel>? initialTransactions,
 }) {
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
-    builder: (_) => FinoraAiOmnibarSheet(onConfirmDraft: onConfirmDraft),
+    builder: (_) => FinoraAiOmnibarSheet(
+      onConfirmDraft: onConfirmDraft,
+      initialWallets: initialWallets,
+      initialTransactions: initialTransactions,
+    ),
   );
 }
 
 class FinoraAiOmnibarSheet extends StatefulWidget {
   final void Function(QuickDraftCommand draft)? onConfirmDraft;
+  final List<Wallet>? initialWallets;
+  final List<TransactionModel>? initialTransactions;
 
-  const FinoraAiOmnibarSheet({super.key, this.onConfirmDraft});
+  const FinoraAiOmnibarSheet({
+    super.key,
+    this.onConfirmDraft,
+    this.initialWallets,
+    this.initialTransactions,
+  });
 
   @override
   State<FinoraAiOmnibarSheet> createState() => _FinoraAiOmnibarSheetState();
@@ -60,6 +76,7 @@ class _FinoraAiOmnibarSheetState extends State<FinoraAiOmnibarSheet> {
     required List<Wallet> wallets,
     required List<TransactionModel> transactions,
     required List<Category> categories,
+    required List<Budget> budgets,
   }) async {
     final clean = prompt.trim();
     if (clean.isEmpty || _loading) return;
@@ -74,6 +91,7 @@ class _FinoraAiOmnibarSheetState extends State<FinoraAiOmnibarSheet> {
         wallets: wallets,
         transactions: transactions,
         categories: categories,
+        budgets: budgets,
         familyMembers: familyMembers,
       );
       if (mounted) {
@@ -84,19 +102,59 @@ class _FinoraAiOmnibarSheetState extends State<FinoraAiOmnibarSheet> {
     }
   }
 
+  List<Wallet> _resolveLiveWallets(BuildContext context) {
+    final walletProv = Provider.of<WalletProvider?>(context, listen: false);
+    if (walletProv != null && walletProv.wallets.isNotEmpty) {
+      return walletProv.wallets;
+    }
+    final dashProv = Provider.of<DashboardProvider?>(context, listen: false);
+    if (dashProv != null && dashProv.data.wallets.isNotEmpty) {
+      return dashProv.data.wallets;
+    }
+    final txProv = Provider.of<TransactionProvider?>(context, listen: false);
+    if (txProv != null && txProv.wallets.isNotEmpty) {
+      return txProv.wallets;
+    }
+    return widget.initialWallets ?? const <Wallet>[];
+  }
+
+  List<TransactionModel> _resolveLiveTransactions(BuildContext context) {
+    final txProv = Provider.of<TransactionProvider?>(context, listen: false);
+    final dashProv = Provider.of<DashboardProvider?>(context, listen: false);
+    final walletProv = Provider.of<WalletProvider?>(context, listen: false);
+    final candidates = <List<TransactionModel>>[
+      if (txProv != null) txProv.transactions,
+      if (dashProv != null) dashProv.data.allTransactions,
+      if (walletProv != null) walletProv.transactions,
+      if (widget.initialTransactions != null) widget.initialTransactions!,
+    ];
+    candidates.sort((a, b) => b.length.compareTo(a.length));
+    return candidates.isNotEmpty ? candidates.first : const <TransactionModel>[];
+  }
+
+  List<Category> _resolveLiveCategories(BuildContext context) {
+    final moreProv = Provider.of<MoreProvider?>(context, listen: false);
+    if (moreProv != null && moreProv.categories.isNotEmpty) {
+      return moreProv.categories;
+    }
+    final txProv = Provider.of<TransactionProvider?>(context, listen: false);
+    if (txProv != null && txProv.categories.isNotEmpty) {
+      return txProv.categories;
+    }
+    return const <Category>[];
+  }
+
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final wallets =
-        Provider.of<WalletProvider?>(context, listen: false)?.wallets ??
-            const <Wallet>[];
-    final transactions =
-        Provider.of<TransactionProvider?>(context, listen: false)
-                ?.transactions ??
-            const <TransactionModel>[];
-    final categories =
-        Provider.of<MoreProvider?>(context, listen: false)?.categories ??
-            const <Category>[];
+    final wallets = _resolveLiveWallets(context);
+    final transactions = _resolveLiveTransactions(context);
+    final categories = _resolveLiveCategories(context);
+    final budgets = Provider.of<BudgetProvider?>(context, listen: false)
+            ?.budgetsWithSpent
+            .map((b) => b.budget)
+            .toList() ??
+        const <Budget>[];
 
     _memory ??= AiMemory3(transactions);
     final query = _ctrl.text.trim();
@@ -216,6 +274,7 @@ class _FinoraAiOmnibarSheetState extends State<FinoraAiOmnibarSheet> {
                     wallets: wallets,
                     transactions: transactions,
                     categories: categories,
+                    budgets: budgets,
                   ),
                   style: TextStyle(
                     fontSize: 14.5,
@@ -255,6 +314,7 @@ class _FinoraAiOmnibarSheetState extends State<FinoraAiOmnibarSheet> {
                         wallets: wallets,
                         transactions: transactions,
                         categories: categories,
+                        budgets: budgets,
                       ),
                     ),
                   ),
@@ -377,6 +437,7 @@ class _FinoraAiOmnibarSheetState extends State<FinoraAiOmnibarSheet> {
                                 wallets: wallets,
                                 transactions: transactions,
                                 categories: categories,
+                                budgets: budgets,
                               );
                             },
                           ))

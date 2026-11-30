@@ -18,6 +18,7 @@ import android.content.Context
 import android.content.ComponentName
 import android.content.pm.PackageManager
 import java.security.MessageDigest
+import java.text.Normalizer
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import android.util.Log
@@ -517,6 +518,34 @@ class FinoraBankNotificationListenerService : NotificationListenerService() {
             "com.ocb.omni",
             "com.airpay.merchants",
             "com.shopeepay.vn",
+            // Expanded VN bank & digital bank Android packages
+            "com.vnpay.Agribank3g",
+            "com.vpbank.vpbankonline",
+            "vn.com.mbbank.biz",
+            "com.sacombank.ewallet",
+            "com.stb.sacombankpay",
+            "com.lpb.lienviet24h",
+            "com.ocb.omniapp",
+            "com.vikki.bank",
+            "vn.vikki.digitalbank",
+            "com.vikki.app",
+            "com.shb.mobile",
+            "com.woori.won.vn",
+            "vn.woori.won",
+            "com.uob.mightyvn",
+            "com.pvcombank.app",
+            "com.pvcombank.mobile",
+            "com.kienlongbank.mb",
+            "com.kienlongbank.klbmobile",
+            "com.publicbank.pbvn",
+            "com.publicbank.pbengagevn",
+            "com.indovinabank.ivb",
+            "com.ivb.mobilebanking",
+            "com.bvbank.digimi",
+            "vn.bvbank.digimi",
+            "vn.com.bacabank.mobile",
+            "com.bab.retail",
+            "vn.vnpt.vnptmoney",
             // E-Wallets
             "com.mservice.momotransfer",
             "com.mservice.momopay",
@@ -594,9 +623,165 @@ class FinoraBankNotificationListenerService : NotificationListenerService() {
             "thanh toan", "thanh toán",
             "chuyen tien", "chuyển tiền", "chuyen khoan", "chuyển khoản",
             "nhan tien", "nhận tiền", "nhan duoc", "nhận được",
-            "đơn hàng", "don hang", "đặt hàng", "dat hang",
-            "+", "-"
+            "ghi no", "ghi co", "bao no", "bao co", "rut tien",
+            "giao dich the", "gd the", "da dung",
+            "credited", "debited", "spent", "charged"
         )
+
+        private val DIACRITICS_REGEX = Regex("\\p{InCombiningDiacriticalMarks}+")
+        private val SIGNED_AMOUNT_REGEX = Regex("(?<![\\d/.-])[+-]\\s*\\d[\\d.,\\s]*(?:vnd|d\\b|dong)?", RegexOption.IGNORE_CASE)
+        private val BALANCE_CLAUSE_REGEX = Regex("\\b(?:so\\s*du|sd\\s*[:=]|sd\\s+(?:kha\\s+dung|hien\\s+tai|cuoi|tk|tai\\s+khoan|vi|moi)|sdkd|sdtt|han\\s*muc\\s*con\\s*lai)\\b", RegexOption.IGNORE_CASE)
+        private val PROMO_OR_NON_TX_REGEX = Regex(
+            listOf(
+                "uu dai", "khuyen mai", "voucher", "ma giam gia", "giam ngay", "giam den",
+                "giam toi", "hoan den", "hoan ngay", "hoan toi", "hoan tien den", "hoan tien len den",
+                "tang ngay", "tang den", "tang toi", "qua tang", "nhan qua", "doi qua",
+                "co hoi trung", "trung thuong", "quay so", "vong quay", "mini game", "minigame",
+                "flash sale", "sieu sale", "deal hot", "san deal", "sieu hoi",
+                "mung sinh nhat", "chuc mung sinh nhat", "happy birthday",
+                "dac quyen", "tich diem", "diem thuong", "hang hoi vien",
+                "mo the ngay", "mo the nhan", "phat hanh the", "nang han muc",
+                "vay nhanh", "vay tin chap", "vay tieu dung", "goi vay", "han muc vay",
+                "lai suat uu dai", "lai suat chi tu", "lai suat hap dan", "tra gop 0%",
+                "mo so tiet kiem", "gui tiet kiem ngay", "tiet kiem online nhan",
+                "kham pha ngay", "xem ngay", "nhan ngay", "bam de nhan", "tham gia ngay",
+                "dang ky ngay", "mo ngay", "trai nghiem ngay", "san ngay",
+                "chuong trinh", "the le", "doc quyen", "ban tin", "thong cao",
+                "cap nhat ung dung", "phien ban moi", "bao tri he thong", "nang cap he thong",
+                "dang nhap thanh cong", "dang nhap tren thiet bi", "thiet bi moi",
+                "thay doi mat khau", "xac thuc sinh trac", "sinh trac hoc", "cap nhat cccd",
+                "khong thanh cong", "that bai", "failed", "tu choi giao dich", "bi huy",
+                "nhac lich", "den han thanh toan", "sap den han", "khao sat", "danh gia dich vu"
+            ).joinToString("|"),
+            RegexOption.IGNORE_CASE
+        )
+
+        fun foldVietnamese(input: String): String {
+            if (input.isEmpty()) return ""
+            val decomposed = Normalizer.normalize(input, Normalizer.Form.NFD)
+            return DIACRITICS_REGEX.replace(decomposed, "")
+                .replace('đ', 'd')
+                .replace('Đ', 'D')
+                .lowercase()
+                .replace('−', '-')
+                .replace('–', '-')
+                .replace('₫', 'd')
+        }
+
+        /**
+         * Returns true if notification is clearly a marketing/promo/ad/system notice
+         * rather than an executed bank transaction or balance change.
+         */
+        fun isPromotionalOrNonFinancial(title: String, text: String): Boolean {
+            val folded = foldVietnamese("$title $text")
+            if (folded.isBlank()) return true
+
+            val hasSignedDelta = SIGNED_AMOUNT_REGEX.containsMatchIn(folded)
+            val hasBalanceClause = BALANCE_CLAUSE_REGEX.containsMatchIn(folded)
+            val hasExecutedFluctuation = (hasSignedDelta && hasBalanceClause) ||
+                (folded.contains("bien dong so du") && hasSignedDelta) ||
+                (Regex("\\bgd\\s*[:=]?\\s*[+-]\\s*\\d").containsMatchIn(folded) && hasBalanceClause)
+
+            // Explicit executed bank transaction always wins over incidental words in memo/ND
+            if (hasExecutedFluctuation) return false
+
+            // Drop promotional / marketing / loan / voucher / system / failed notices
+            if (PROMO_OR_NON_TX_REGEX.containsMatchIn(folded)) return true
+
+            // Must contain at least one digit AND a real financial movement signal
+            val hasDigit = folded.any { it.isDigit() }
+            if (!hasDigit) return true
+
+            val hasMoneySignal = hasSignedDelta ||
+                hasBalanceClause ||
+                MONEY_INDICATORS.any { folded.contains(it) }
+            return !hasMoneySignal
+        }
+
+        /**
+         * Deterministic bank identity resolver prioritizing Android package name first.
+         */
+        fun resolveBankIdentity(pkg: String, title: String, text: String): Pair<String, String> {
+            val p = pkg.trim().lowercase()
+            val byPkg = when {
+                p == "com.vcb" || p.contains("vietcombank") -> "vcb" to "Vietcombank"
+                p.contains("techcombank") -> "techcombank" to "Techcombank"
+                p.contains("mbmobile") || p.contains("mbbank") || p.startsWith("com.mb.") -> "mbbank" to "MB Bank"
+                p.contains("acb") -> "acb" to "ACB"
+                p.contains("vpbank") -> "vpbank" to "VPBank"
+                p.contains("bidv") -> "bidv" to "BIDV"
+                p.contains("vietinbank") || p.contains("ipay") -> "vietinbank" to "VietinBank"
+                p.contains("tpb.") || p.contains("tpbank") -> "tpbank" to "TPBank"
+                p.contains("sacombank") || p.contains("stb.") -> "sacombank" to "Sacombank"
+                p.contains("agribank") -> "agribank" to "Agribank"
+                p.contains("vib") || p.contains("myvib") -> "vib" to "VIB"
+                p.contains("hdbank") -> "hdbank" to "HDBank"
+                p.contains("msb") -> "msb" to "MSB"
+                p.contains("ocb") && !p.contains("liobank") -> "ocb" to "OCB"
+                p.contains("shb") -> "shb" to "SHB"
+                p.contains("eximbank") || p.contains("edigi") -> "eximbank" to "Eximbank"
+                p.contains("seabank") -> "seabank" to "SeABank"
+                p.contains("lpbank") || p.contains("lienviet") || p.contains(".lpb.") -> "lpbank" to "LPBank"
+                p.contains("abbank") -> "abbank" to "ABBANK"
+                p.contains("baca") || p.contains(".bab.") -> "bacabank" to "Bac A Bank"
+                p.contains("namabank") -> "namabank" to "Nam A Bank"
+                p.contains("pvcombank") -> "pvcombank" to "PVcomBank"
+                p.contains("ncb") || p.contains("izimobile") || p.contains("izibiz") -> "ncb" to "NCB"
+                p.contains("kienlong") || p.contains("klb") || p.contains("ksbank") -> "kienlongbank" to "KienlongBank"
+                p.contains("vietabank") -> "vietabank" to "VietABank"
+                p.contains("baoviet") -> "baovietbank" to "BaoViet Bank"
+                p.contains("vietbank") -> "vietbank" to "VietBank"
+                p.contains("vietcapital") || p.contains("bvbank") || p.contains("digimi") || p.contains("banviet") -> "bvbank" to "BVBank"
+                p.contains("saigonbank") -> "saigonbank" to "Saigonbank"
+                p.contains("pgbank") -> "pgbank" to "PGBank"
+                p.contains("oceanbank") || p.contains("mbv") -> "oceanbank" to "MBV (OceanBank)"
+                p.contains("vikki") -> "vikki" to "Vikki Bank"
+                p.contains("cake") -> "cake" to "Cake by VPBank"
+                p.contains("timo") -> "timo" to "Timo"
+                p.contains("tnex") -> "tnex" to "TNEX"
+                p.contains("liobank") || p.contains("lio.bank") -> "liobank" to "Liobank"
+                p.contains("shinhan") -> "shinhan" to "Shinhan Bank"
+                p.contains("woori") -> "woori" to "Woori Bank"
+                p.contains("hsbc") -> "hsbc" to "HSBC"
+                p.contains("uob") || p.contains("tmrw") -> "uob" to "UOB"
+                p.contains("cimb") || p.contains("octo") -> "cimb" to "CIMB"
+                p.contains("kbank") || p.contains("kplus") || p.contains("kasikorn") -> "kbank" to "KBank"
+                p.contains("publicbank") -> "publicbank" to "Public Bank"
+                p.contains("indovina") || p.contains(".ivb") -> "ivb" to "Indovina Bank"
+                p.contains("mservice") || p.contains("momo") -> "momo" to "Ví MoMo"
+                p.contains("zalopay") -> "zalopay" to "ZaloPay"
+                p.contains("vtpay") || p.contains("bankplus") || p.contains("viettelpay") -> "viettelmoney" to "Viettel Money"
+                p.contains("vnpt") -> "vnptmoney" to "VNPT Money"
+                p.contains("vn.vnpay") || p.contains("vnpay.wallet") || p.contains("vnpay.ewallet") -> "vnpay" to "VNPAY"
+                p.contains("airpay") || p.contains("shopeepay") -> "shopeepay" to "ShopeePay"
+                p.contains("payoo") -> "payoo" to "Payoo"
+                p.contains("foxpay") -> "foxpay" to "Foxpay"
+                else -> null
+            }
+            if (byPkg != null) return byPkg
+
+            val folded = foldVietnamese("$title $text")
+            return when {
+                folded.contains("vietcombank") || Regex("\\bvcb\\b").containsMatchIn(folded) -> "vcb" to "Vietcombank"
+                folded.contains("techcombank") || Regex("\\btcb\\b").containsMatchIn(folded) -> "techcombank" to "Techcombank"
+                folded.contains("mbbank") || folded.contains("mb bank") || folded.contains("quan doi") -> "mbbank" to "MB Bank"
+                folded.contains("vietinbank") || folded.contains("ipay") -> "vietinbank" to "VietinBank"
+                folded.contains("bidv") -> "bidv" to "BIDV"
+                folded.contains("vpbank") -> "vpbank" to "VPBank"
+                folded.contains("acb") -> "acb" to "ACB"
+                folded.contains("tpbank") -> "tpbank" to "TPBank"
+                folded.contains("agribank") -> "agribank" to "Agribank"
+                folded.contains("sacombank") -> "sacombank" to "Sacombank"
+                folded.contains("vib") -> "vib" to "VIB"
+                folded.contains("hdbank") -> "hdbank" to "HDBank"
+                folded.contains("ncb") || folded.contains("izimobile") -> "ncb" to "NCB"
+                folded.contains("momo") -> "momo" to "Ví MoMo"
+                folded.contains("zalopay") -> "zalopay" to "ZaloPay"
+                folded.contains("viettel money") || folded.contains("viettelpay") -> "viettelmoney" to "Viettel Money"
+                title.isNotBlank() -> "bank" to title.trim()
+                else -> "bank" to "Ngân hàng"
+            }
+        }
 
         // Callback hook to active MainActivity
         var onNotificationReceivedListener: ((JSONObject) -> Unit)? = null
@@ -683,62 +868,8 @@ class FinoraBankNotificationListenerService : NotificationListenerService() {
                     (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) PendingIntent.FLAG_IMMUTABLE else 0)
             )
 
-            // Determine bank name from package, title or text
-            val combined = "$pkg $title $text".lowercase()
-            val bankName = when {
-                combined.contains("vcb") || combined.contains("vietcombank") -> "Vietcombank"
-                combined.contains("mbbank") || combined.contains("mb bank") || combined.contains("mbmobile") || combined.contains("quân đội") -> "MB Bank"
-                combined.contains("techcombank") || combined.contains("tcb") -> "Techcombank"
-                combined.contains("vietinbank") || combined.contains("vtb") || combined.contains("ctg") -> "VietinBank"
-                combined.contains("acb") || combined.contains("á châu") || combined.contains("a chau") -> "ACB"
-                combined.contains("vpbank") || combined.contains("vpb") -> "VPBank"
-                combined.contains("bidv") -> "BIDV"
-                combined.contains("tpbank") || combined.contains("tpb") -> "TPBank"
-                combined.contains("agribank") || combined.contains("vba") -> "Agribank"
-                combined.contains("sacombank") || combined.contains("stb") -> "Sacombank"
-                combined.contains("vib") -> "VIB"
-                combined.contains("ocb") -> "OCB"
-                combined.contains("msb") -> "MSB"
-                combined.contains("shb") -> "SHB"
-                combined.contains("hdbank") -> "HDBank"
-                combined.contains("ncb") || combined.contains("izimobile") || combined.contains("izibiz") || combined.contains("quốc dân") || combined.contains("quoc dan") -> "NCB"
-                combined.contains("msb") -> "MSB"
-                combined.contains("ocb") -> "OCB"
-                combined.contains("lpbank") || combined.contains("lienviet") -> "LPBank"
-                combined.contains("abbank") -> "ABBANK"
-                combined.contains("baca") -> "Bac A Bank"
-                combined.contains("namabank") -> "Nam A Bank"
-                combined.contains("seabank") -> "SeABank"
-                combined.contains("eximbank") -> "Eximbank"
-                combined.contains("pvcombank") -> "PVcomBank"
-                combined.contains("kienlong") || combined.contains("klb") -> "KienlongBank"
-                combined.contains("vietabank") -> "VietABank"
-                combined.contains("vietbank") -> "VietBank"
-                combined.contains("baoviet") -> "BaoViet Bank"
-                combined.contains("pgbank") -> "PGBank"
-                combined.contains("saigonbank") -> "SAIGONBANK"
-                combined.contains("oceanbank") -> "OceanBank"
-                combined.contains("timo") -> "Timo"
-                combined.contains("cake") -> "CAKE"
-                combined.contains("tnex") -> "TNEX"
-                combined.contains("lio") -> "Liobank"
-                combined.contains("shinhan") -> "Shinhan Bank"
-                combined.contains("woori") -> "Woori Bank"
-                combined.contains("hsbc") -> "HSBC"
-                combined.contains("uob") -> "UOB"
-                combined.contains("cimb") -> "CIMB"
-                combined.contains("kbank") || combined.contains("kplus") -> "KBank"
-                combined.contains("momo") -> "Ví MoMo"
-                combined.contains("zalopay") -> "Ví ZaloPay"
-                combined.contains("viettel") -> "Viettel Money"
-                combined.contains("vnpay") -> "Ví VNPay"
-                combined.contains("shopee") -> "ShopeePay"
-                combined.contains("vnpt") -> "VNPT Money"
-                combined.contains("payoo") -> "Payoo"
-                combined.contains("foxpay") -> "Foxpay"
-                title.isNotBlank() -> title.trim()
-                else -> "Ngân hàng"
-            }
+            // Determine bank name deterministically from package first, then title/text
+            val (_, bankName) = resolveBankIdentity(pkg, title, text)
 
             val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             val notifyExpense = prefs.getBoolean("finora_notify_bank_expense", true)
@@ -874,6 +1005,11 @@ class FinoraBankNotificationListenerService : NotificationListenerService() {
         }
         if (!directBank && !directWallet && !trustedSmsSender) return
 
+        // 2. Drop ads, promotions, vouchers, loan offers, login alerts & non-financial pushes BEFORE queueing/notifying!
+        if (isPromotionalOrNonFinancial(title, combinedText)) return
+
+        val (resolvedBankCode, resolvedBankName) = resolveBankIdentity(pkg, title, combinedText)
+
         // No financial notification content in logcat.
         val eventTime = notification.`when`.takeIf { it > 0 } ?: sbn.postTime
         val fingerprint = "$pkg|${sbn.key}|$eventTime|$title|$combinedText"
@@ -883,6 +1019,8 @@ class FinoraBankNotificationListenerService : NotificationListenerService() {
         val json = JSONObject().apply {
             put("id", eventId)
             put("package", pkg)
+            put("bankCode", resolvedBankCode)
+            put("bankName", resolvedBankName)
             put("title", title)
             put("text", combinedText)
             put("timestamp", sbn.postTime)

@@ -17,6 +17,7 @@ import 'glass_widgets.dart';
 import '../../data/models/category.dart';
 import '../../data/models/transaction.dart';
 import '../../data/models/wallet.dart';
+import '../../data/services/wallet_repository.dart';
 import '../../domain/finance/transaction_member.dart';
 import '../../state/more_provider.dart';
 import '../../state/transaction_provider.dart';
@@ -1832,11 +1833,28 @@ class _BankTransactionPromptSheetState
             walletProv != null &&
             !wallet.isCreditCard;
 
-        if (applyBalanceSync) {
+        final existingTxsSnapshot = List<TransactionModel>.of(
+          txProv.transactions.isNotEmpty
+              ? txProv.transactions
+              : (walletProv?.transactions ?? const <TransactionModel>[]),
+        );
+        final allWalletsSnapshot =
+            List<Wallet>.of(walletProv?.wallets ?? <Wallet>[wallet]);
+        final syncPatch = applyBalanceSync
+            ? WalletRepository.computeBalanceSyncPatch(
+                wallet: wallet,
+                targetEndBalance: effectiveEndingBalance,
+                txType: _selectedType,
+                txAmount: rawAmount,
+                existingTransactions: existingTxsSnapshot,
+                allWallets: allWalletsSnapshot,
+              )
+            : null;
+
+        if (applyBalanceSync && syncPatch != null) {
           final targetEndBalance = effectiveEndingBalance;
-          final txDelta = _selectedType == 'income' ? rawAmount : -rawAmount;
-          final expectedAfter = wallet.balance + txDelta;
-          final diff = targetEndBalance - expectedAfter;
+          final expectedAfter = syncPatch.expectedAfter;
+          final diff = syncPatch.diff;
           final acctMatched = BankNotificationParser.isWalletAccountMatched(
             wallet.accountNumber,
             widget.tx.accountNumber,
@@ -1885,42 +1903,15 @@ class _BankTransactionPromptSheetState
         }
 
         await txProv.createTransaction(widget.userId, newTx);
-        if (applyBalanceSync) {
-          final targetEndBalance = effectiveEndingBalance!;
-          final txDelta = _selectedType == 'income' ? rawAmount : -rawAmount;
-          final expectedAfter = wallet.balance + txDelta;
-          final diff = targetEndBalance - expectedAfter;
-          if (diff != 0) {
-            final updatedWallet = Wallet(
-              id: wallet.id,
-              name: wallet.name,
-              type: wallet.type,
-              owner: resolvedOwner.owner,
-              ownerName: resolvedOwner.ownerName,
-              hasExplicitOwner: true,
-              hasExplicitOwnerName: true,
-              bankCode: wallet.bankCode,
-              bankName: wallet.bankName,
-              accountNumber: wallet.accountNumber,
-              themeColor: wallet.themeColor,
-              iconUrl: wallet.iconUrl,
-              initialBalance: wallet.hasInitialBalance
-                  ? wallet.initialBalance + diff
-                  : wallet.initialBalance,
-              hasInitialBalance: wallet.hasInitialBalance,
-              balance: targetEndBalance,
-              creditLimit: wallet.creditLimit,
-              initialDebt: wallet.initialDebt,
-              hasInitialDebt: wallet.hasInitialDebt,
-              currentDebt: wallet.currentDebt,
-              statementDay: wallet.statementDay,
-              paymentDueDay: wallet.paymentDueDay,
-              minimumPaymentPercent: wallet.minimumPaymentPercent,
-              createdAt: wallet.createdAt,
-            );
+        if (applyBalanceSync && syncPatch != null) {
+          if (syncPatch.diff != 0 || !wallet.hasInitialBalance) {
             try {
-              await walletProv!
-                  .updateWallet(widget.userId, wallet.id, updatedWallet);
+              await walletProv!.reconcileWalletBalance(
+                widget.userId,
+                wallet.id,
+                initialBalance: syncPatch.initialBalance,
+                balance: syncPatch.balance,
+              );
               didSyncBalance = true;
             } catch (_) {}
           } else {
