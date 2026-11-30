@@ -130,6 +130,52 @@ class BankBrand {
     required this.color,
     this.assetPath,
   });
+
+  /// Horizontal wordmark (icon + bank name) for wide bank cards/headers.
+  String? get wordmarkAssetPath => VnLogosRegistry.wordmarkForBankCode(code);
+}
+
+/// Sleek horizontal bank wordmark badge (icon + text) designed for wide bank cards & headers.
+class BankWordmarkBadge extends StatelessWidget {
+  final BankBrand brand;
+  final double height;
+  final double maxWidth;
+
+  const BankWordmarkBadge({
+    super.key,
+    required this.brand,
+    this.height = 22.0,
+    this.maxWidth = 96.0,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final wm = brand.wordmarkAssetPath;
+    if (wm == null || wm.isEmpty) return const SizedBox.shrink();
+    return Container(
+      height: height,
+      constraints: BoxConstraints(maxWidth: maxWidth),
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3.5),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.96),
+        borderRadius: BorderRadius.circular(100),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.14),
+            blurRadius: 4,
+            offset: const Offset(0, 1),
+          ),
+        ],
+      ),
+      child: Image.asset(
+        wm,
+        height: height - 7,
+        fit: BoxFit.contain,
+        filterQuality: FilterQuality.medium,
+        errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+      ),
+    );
+  }
 }
 
 /// Registry mapping bank short codes to their local asset paths.

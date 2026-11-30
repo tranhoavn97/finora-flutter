@@ -11,9 +11,14 @@ void main() {
       for (final entry in VnLogosRegistry.bankAssetPaths.entries) {
         final resolved = BankIconRegistry.resolve(entry.key);
         expect(resolved.assetPath, entry.value,
-            reason: 'Bank ${entry.key} should use vnlogos asset');
+            reason: 'Bank ${entry.key} should use icon-only vnlogos asset');
         expect(File(entry.value).existsSync(), isTrue,
-            reason: 'Missing asset ${entry.value}');
+            reason: 'Missing icon asset ${entry.value}');
+        final wm = resolved.wordmarkAssetPath;
+        expect(wm, isNotNull,
+            reason: 'Bank ${entry.key} should expose a horizontal wordmark');
+        expect(File(wm!).existsSync(), isTrue,
+            reason: 'Missing wordmark asset $wm');
       }
       // E-wallets not in vnlogos retain valid assets
       expect(BankIconRegistry.resolve('momo').assetPath, 'assets/banks/momo.jpg');

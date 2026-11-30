@@ -83,6 +83,12 @@ class VnLogosRegistry {
     'cake': 'assets/vnlogos/banks/cake.png',
   };
 
+  static String? wordmarkForBankCode(String code) {
+    final iconPath = bankAssetPaths[code.trim().toLowerCase()];
+    if (iconPath == null) return null;
+    return iconPath.replaceFirst('assets/vnlogos/banks/', 'assets/vnlogos/wordmarks/');
+  }
+
   static const List<VnLogoBrand> brands = [
     VnLogoBrand(id: 'brand-lazada', vnId: 'lazada', name: 'Lazada', assetPath: 'assets/vnlogos/brands/lazada.png', colorHex: '#0F146D', category: 'Mua sắm online', aliases: []),
     VnLogoBrand(id: 'brand-shopee', vnId: 'shopee', name: 'Shopee', assetPath: 'assets/vnlogos/brands/shopee.png', colorHex: '#EE4D2D', category: 'Mua sắm online', aliases: ['shopeepay', 'shopeefood']),

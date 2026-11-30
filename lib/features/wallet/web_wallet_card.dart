@@ -215,6 +215,16 @@ class WebWalletCard extends StatelessWidget {
                                                     : 'NGÂN HÀNG',
                                             style: muted)
                                       ])),
+                                  if (!cash &&
+                                      brand.wordmarkAssetPath != null) ...[
+                                    const SizedBox(width: 6),
+                                    BankWordmarkBadge(
+                                      brand: brand,
+                                      height: 22,
+                                      maxWidth: 92,
+                                    ),
+                                    const SizedBox(width: 2),
+                                  ],
                                   SizedBox(
                                       width: 28,
                                       height: 28,

@@ -1,7 +1,7 @@
 name: finora
 description: Finora — personal finance manager (Flutter port of the native Android app).
 publish_to: 'none'
-version: 2.0.8+208
+version: 2.0.9+209
 
 environment:
   sdk: '>=3.4.0 <4.0.0'
@@ -43,6 +43,7 @@ flutter:
   assets:
     - assets/banks/
     - assets/vnlogos/banks/
+    - assets/vnlogos/wordmarks/
     - assets/vnlogos/brands/
     - assets/vnlogos/dishes/
     - assets/icons/popular_24/
