@@ -943,6 +943,7 @@ class _FinoraHomeWidgetCardState extends State<FinoraHomeWidgetCard> {
           SizedBox(
             height: 40,
             child: ListView.separated(
+              padding: EdgeInsets.zero,
               scrollDirection: Axis.horizontal,
               itemCount: moodChoices.length,
               separatorBuilder: (_, __) => const SizedBox(width: 6),

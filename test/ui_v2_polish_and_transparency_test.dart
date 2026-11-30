@@ -244,9 +244,9 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(find.text('Thông báo & Biến động số dư'), findsOneWidget);
+        expect(find.text('Thông báo & Ngân hàng'), findsOneWidget);
         expect(
-          find.text('Hoạt động, cảnh báo & đọc ngân hàng (BETA)'),
+          find.text('Biến động số dư & cảnh báo tài chính'),
           findsOneWidget,
         );
         expect(find.text('Đọc biến động ngân hàng (BETA)'), findsNothing);

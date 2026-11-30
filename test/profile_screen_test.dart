@@ -77,13 +77,13 @@ void main() {
     expect(find.text('Trợ lý tài chính FINORA'), findsOneWidget);
 
     // 3. Verify Real Settings & Utilities
-    expect(find.text('Danh mục thu chi'), findsOneWidget);
-    expect(find.text('Thông báo & Biến động số dư'), findsOneWidget);
+    expect(find.text('Danh mục'), findsOneWidget);
+    expect(find.text('Thông báo & Ngân hàng'), findsOneWidget);
     expect(find.text('Đọc biến động ngân hàng (BETA)'), findsNothing);
-    expect(find.text('Chế độ hiển thị & Giao diện'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('Lịch sử thay đổi'), 150);
-    expect(find.text('Lịch sử thay đổi'), findsOneWidget);
-    expect(find.text('Thùng rác phục hồi 30 ngày'), findsOneWidget);
+    expect(find.text('Giao diện Studio'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Nhật ký hoạt động'), 150);
+    expect(find.text('Nhật ký hoạt động'), findsOneWidget);
+    expect(find.text('Thùng rác'), findsOneWidget);
 
     // Scroll to see logout button
     await tester.scrollUntilVisible(find.text('Đăng xuất tài khoản'), 200);

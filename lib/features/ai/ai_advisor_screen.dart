@@ -455,20 +455,81 @@ class _AiAdvisorScreenState extends State<AiAdvisorScreen> {
                         _pendingTransactions.isEmpty &&
                         !_busy)
                       Padding(
-                          padding: const EdgeInsets.only(top: 4, bottom: 8),
-                          child: Wrap(spacing: 8, runSpacing: 6, children: [
-                            for (final suggestion in [
-                              'Liệt kê từng khoản',
-                              'So sánh Vợ & Chồng',
+                        padding: const EdgeInsets.only(top: 6, bottom: 10),
+                        child: Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            for (final suggestion in const [
+                              'Gợi ý cắt giảm chi tiêu',
+                              'Liệt kê khoản chi lớn nhất',
                               'So sánh với tháng trước',
-                              'Gợi ý cắt giảm',
+                              'So sánh Vợ & Chồng',
                               'Đánh giá sức khỏe tài chính',
                             ])
-                              ActionChip(
-                                  label: Text(suggestion,
-                                      style: const TextStyle(fontSize: 11)),
-                                  onPressed: () => _sendPrompt(suggestion)),
-                          ])),
+                              Material(
+                                color: Colors.transparent,
+                                child: InkWell(
+                                  onTap: () => _sendPrompt(suggestion),
+                                  borderRadius: BorderRadius.circular(999),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                      vertical: 8,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: isDark
+                                          ? const Color(0xFF1E293B)
+                                          : Colors.white,
+                                      borderRadius: BorderRadius.circular(999),
+                                      border: Border.all(
+                                        color: primaryAccent.withValues(
+                                          alpha: isDark ? 0.40 : 0.30,
+                                        ),
+                                        width: 1.0,
+                                      ),
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: Colors.black.withValues(
+                                            alpha: isDark ? 0.18 : 0.04,
+                                          ),
+                                          blurRadius: 6,
+                                          offset: const Offset(0, 2),
+                                        ),
+                                      ],
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(
+                                          Icons.auto_awesome_rounded,
+                                          size: 13,
+                                          color: primaryAccent,
+                                        ),
+                                        const SizedBox(width: 6),
+                                        Flexible(
+                                          child: Text(
+                                            suggestion,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              fontFamily: 'BeVietnamPro',
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w700,
+                                              color: isDark
+                                                  ? const Color(0xFFF1F5F9)
+                                                  : const Color(0xFF0F172A),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
                     if (_busy)
                       _buildTypingIndicator(
                         isDark,
@@ -547,7 +608,7 @@ class _AiAdvisorScreenState extends State<AiAdvisorScreen> {
                 ),
               ),
               Text(
-                'Miễn phí • Xử lý trên máy',
+                'Trợ lý AI 3.1 • Dữ liệu thực',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
@@ -1045,7 +1106,7 @@ class _AiAdvisorScreenState extends State<AiAdvisorScreen> {
                         Text(
                           message.source == 'local'
                               ? 'FINORA · Trên máy'
-                              : 'Finora · Thông báo',
+                              : 'FINORA Copilot',
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w700,

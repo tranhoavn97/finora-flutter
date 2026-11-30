@@ -654,20 +654,34 @@ class WalletRepository {
         })>{};
     for (final tx in transactions) {
       if (normalizeTransactionType(tx.type) != 'refund') continue;
-      final linkedId = (tx.linkedTransactionId ?? '').trim();
-      if (linkedId.isEmpty) continue;
-      final prev = result[linkedId];
-      final nextRefunded = (prev?.refundedTotal ?? 0) + tx.amount;
-      final orig = expenseAmounts[linkedId] ?? tx.linkedTransactionAmount ?? 0;
-      result[linkedId] = (
-        refundedTotal: nextRefunded,
-        refundCount: (prev?.refundCount ?? 0) + 1,
-        netAmount: (orig - nextRefunded).clamp(0, 1 << 62),
-        refundIds: [
-          ...?prev?.refundIds,
-          if (tx.id.isNotEmpty) tx.id,
-        ],
-      );
+      final linkedList = tx.linkedTransactionIds.isNotEmpty
+          ? tx.linkedTransactionIds
+          : ((tx.linkedTransactionId ?? '').trim().isNotEmpty
+              ? [tx.linkedTransactionId!.trim()]
+              : const <String>[]);
+      if (linkedList.isEmpty) continue;
+      final totalLinkedOrig =
+          linkedList.fold<int>(0, (s, id) => s + (expenseAmounts[id] ?? 0));
+      for (final linkedId in linkedList) {
+        final orig =
+            expenseAmounts[linkedId] ?? tx.linkedTransactionAmount ?? 0;
+        final allocated = linkedList.length == 1
+            ? tx.amount
+            : (totalLinkedOrig > 0
+                ? (tx.amount * (orig / totalLinkedOrig)).round()
+                : (tx.amount / linkedList.length).round());
+        final prev = result[linkedId];
+        final nextRefunded = (prev?.refundedTotal ?? 0) + allocated;
+        result[linkedId] = (
+          refundedTotal: nextRefunded,
+          refundCount: (prev?.refundCount ?? 0) + 1,
+          netAmount: (orig - nextRefunded).clamp(0, 1 << 62),
+          refundIds: [
+            ...?prev?.refundIds,
+            if (tx.id.isNotEmpty) tx.id,
+          ],
+        );
+      }
     }
     return result;
   }

@@ -91,22 +91,35 @@ class Ai3Service {
         .where((t) => WalletRepository.normalizeTransactionType(t.type) == tp)
         .fold<int>(0, (s, t) => s + t.amount);
 
-    final todaySpend = sumByType(todayTxs, 'expense');
+    final todaySpend =
+        (sumByType(todayTxs, 'expense') - sumByType(todayTxs, 'refund'))
+            .clamp(0, 1 << 62);
     final todayIncome = sumByType(todayTxs, 'income');
-    final weekSpend = sumByType(weekTxs, 'expense');
+    final weekSpend =
+        (sumByType(weekTxs, 'expense') - sumByType(weekTxs, 'refund'))
+            .clamp(0, 1 << 62);
     final weekIncome = sumByType(weekTxs, 'income');
-    final monthExpense = sumByType(monthTxs, 'expense');
+    final monthExpense =
+        (sumByType(monthTxs, 'expense') - sumByType(monthTxs, 'refund'))
+            .clamp(0, 1 << 62);
+    final monthIncome = sumByType(monthTxs, 'income');
 
     final catTotals = <String, int>{};
     for (final t in monthTxs) {
-      if (WalletRepository.normalizeTransactionType(t.type) != 'expense') {
+      final normT = WalletRepository.normalizeTransactionType(t.type);
+      if (normT != 'expense' && normT != 'refund') {
         continue;
       }
       final cat = (t.categoryName?.trim().isNotEmpty == true)
           ? t.categoryName!.trim()
           : 'Khác';
-      catTotals[cat] = (catTotals[cat] ?? 0) + t.amount;
+      if (normT == 'expense') {
+        catTotals[cat] = (catTotals[cat] ?? 0) + t.amount;
+      } else {
+        catTotals[cat] = ((catTotals[cat] ?? 0) - t.amount).clamp(0, 1 << 62);
+      }
     }
+    catTotals.removeWhere((_, v) => v <= 0);
     final topCats = catTotals.entries.toList()
       ..sort((a, b) => b.value.compareTo(a.value));
     final monthCategoryBreakdown = topCats.take(12).map((e) => {
@@ -286,11 +299,13 @@ class Ai3Service {
       wallets: computedWallets,
       categories: categories,
       transactions: sortedTxs,
+      monthTxs: monthTxs,
       todayTxs: todayTxs,
       todaySpend: todaySpend,
       todayIncome: todayIncome,
       weekSpend: weekSpend,
       weekIncome: weekIncome,
+      monthIncome: monthIncome,
       monthExpense: monthExpense,
       monthCategoryBreakdown: monthCategoryBreakdown,
       budgetItems: budgetItems,
@@ -319,11 +334,13 @@ class Ai3Service {
     required List<Wallet> wallets,
     required List<Category> categories,
     required List<TransactionModel> transactions,
+    required List<TransactionModel> monthTxs,
     required List<TransactionModel> todayTxs,
     required int todaySpend,
     required int todayIncome,
     required int weekSpend,
     required int weekIncome,
+    required int monthIncome,
     required int monthExpense,
     required List<Map<String, Object>> monthCategoryBreakdown,
     required List<Map<String, Object>> budgetItems,
@@ -532,6 +549,161 @@ class Ai3Service {
             '• Điểm đáy dự kiến: ${formatVND(snap.forecast30d.lowestBalance)} • Cuối 30 ngày: ${formatVND(snap.forecast30d.projectedEndBalance)}.',
         followUps: const [
           'Nên quẹt thẻ tín dụng nào hôm nay?',
+          'Số dư các ví hiện tại',
+        ],
+      );
+    }
+
+    // Deep actionable cost-cutting & optimization plan (fixes generic fallback!)
+    if (norm.contains('toi uu') ||
+        norm.contains('cat giam') ||
+        norm.contains('tiet kiem') ||
+        norm.contains('boi chi') ||
+        norm.contains('goi y')) {
+      final netFlow = monthIncome - monthExpense;
+      final isDeficit = netFlow < 0;
+      final top4 = monthCategoryBreakdown.take(4).toList();
+      final catLines = top4
+          .map((c) =>
+              '• **${c['category']}**: **${formatVND(c['amount'] as int)}** (${c['percent']}% tổng chi)')
+          .join('\n');
+
+      final biggestTxs = monthTxs
+          .where((t) =>
+              WalletRepository.normalizeTransactionType(t.type) == 'expense')
+          .toList()
+        ..sort((a, b) => b.amount.compareTo(a.amount));
+      final bigLines = biggestTxs
+          .take(3)
+          .map((t) =>
+              '• ${t.note?.trim().isNotEmpty == true ? t.note!.trim() : (t.categoryName ?? 'Khoản chi')}: **${formatVND(t.amount)}** (${t.categoryName ?? 'Khác'})')
+          .join('\n');
+
+      final cutActions = <String>[];
+      int projectedSave = 0;
+      for (var i = 0; i < top4.length && i < 3; i++) {
+        final cName = top4[i]['category'] as String;
+        final cAmt = top4[i]['amount'] as int;
+        final pct = i == 0 ? 20 : 15;
+        final save = (cAmt * pct / 100).round();
+        projectedSave += save;
+        cutActions.add(
+            '• Giảm **$pct%** nhóm **$cName** → tiết kiệm ngay **${formatVND(save)}**');
+      }
+
+      final overBudgets = budgetItems
+          .where((b) => (b['usagePercent'] as int? ?? 0) >= 90)
+          .take(3)
+          .map((b) =>
+              '${b['categoryName']} (${b['usagePercent']}%)')
+          .toList();
+
+      return Ai3Reply(
+        provider: 'local_engine',
+        model: 'finora-advisor-3.1',
+        text:
+            '**Phân tích & Kế hoạch tối ưu chi tiêu tháng này**\n'
+            '${isDeficit ? '⚠️ Đang bội chi **${formatVND(netFlow.abs())}** (Thu **${formatVND(monthIncome)}** vs Chi **${formatVND(monthExpense)}**) nên hạn mức chi an toàn hôm nay tạm về **0 ₫/ngày**.' : '✅ Dòng tiền dương **+${formatVND(netFlow)}** (Thu **${formatVND(monthIncome)}** · Chi **${formatVND(monthExpense)}**).'}\n\n'
+            '**1. Top nhóm chi chiếm tỷ trọng lớn nhất:**\n'
+            '${catLines.isNotEmpty ? catLines : '• Chưa có dữ liệu danh mục tháng này.'}\n\n'
+            '${bigLines.isNotEmpty ? '**2. 3 khoản chi đơn lẻ lớn nhất:**\n$bigLines\n\n' : ''}'
+            '**3. Gợi ý cắt giảm cụ thể (tiết kiệm dự kiến ~${formatVND(projectedSave)}/tháng):**\n'
+            '${cutActions.isNotEmpty ? cutActions.join('\n') : '• Đặt ngân sách tối đa cho 3 nhóm chi chính.'}'
+            '${overBudgets.isNotEmpty ? '\n• Ưu tiên hãm phanh các ngân sách sắp/đã vượt: **${overBudgets.join(', ')}**.' : ''}',
+        followUps: const [
+          'Liệt kê khoản chi lớn nhất',
+          'So sánh với tháng trước',
+          'Đánh giá sức khỏe tài chính',
+        ],
+      );
+    }
+
+    // List largest individual transactions this month
+    if (norm.contains('liet ke') ||
+        norm.contains('tung khoan') ||
+        norm.contains('lon nhat')) {
+      final biggestTxs = monthTxs
+          .where((t) =>
+              WalletRepository.normalizeTransactionType(t.type) == 'expense')
+          .toList()
+        ..sort((a, b) => b.amount.compareTo(a.amount));
+      final lines = biggestTxs.take(8).map((t) {
+        final d = DateTime.fromMillisecondsSinceEpoch(t.date);
+        final dd = '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}';
+        return '• [$dd] **${t.note?.trim().isNotEmpty == true ? t.note!.trim() : (t.categoryName ?? 'Chi tiêu')}**: **${formatVND(t.amount)}** (${t.categoryName ?? 'Khác'}${t.walletName != null ? ' · ${t.walletName}' : ''})';
+      }).join('\n');
+      return Ai3Reply(
+        provider: 'local_engine',
+        model: 'finora-advisor-3.1',
+        text:
+            '**Top ${biggestTxs.take(8).length} khoản chi lớn nhất tháng này** (Tổng chi ròng: **${formatVND(monthExpense)}**):\n'
+            '${lines.isNotEmpty ? lines : '• Tháng này chưa phát sinh khoản chi nào.'}',
+        followUps: const [
+          'Gợi ý cắt giảm chi tiêu',
+          'So sánh với tháng trước',
+        ],
+      );
+    }
+
+    // Compare with previous month
+    if (norm.contains('thang truoc') || norm.contains('so sanh')) {
+      final now = DateTime.now();
+      final prevStart = DateTime(now.year, now.month - 1, 1).millisecondsSinceEpoch;
+      final curStart = DateTime(now.year, now.month, 1).millisecondsSinceEpoch;
+      final prevTxs = transactions
+          .where((t) => t.date >= prevStart && t.date < curStart)
+          .toList();
+      final prevExp = (prevTxs
+                  .where((t) =>
+                      WalletRepository.normalizeTransactionType(t.type) ==
+                      'expense')
+                  .fold<int>(0, (s, t) => s + t.amount) -
+              prevTxs
+                  .where((t) =>
+                      WalletRepository.normalizeTransactionType(t.type) ==
+                      'refund')
+                  .fold<int>(0, (s, t) => s + t.amount))
+          .clamp(0, 1 << 62);
+      final diff = monthExpense - prevExp;
+      final pct = prevExp > 0 ? ((diff / prevExp) * 100).round() : 0;
+      return Ai3Reply(
+        provider: 'local_engine',
+        model: 'finora-advisor-3.1',
+        text: '**So sánh chi tiêu tháng này với tháng trước:**\n'
+            '• Tháng này: **${formatVND(monthExpense)}** · Tháng trước: **${formatVND(prevExp)}**\n'
+            '• Biến động: **${diff >= 0 ? '+${formatVND(diff)}' : '-${formatVND(diff.abs())}'}** (${prevExp > 0 ? '${diff >= 0 ? '+' : ''}$pct%' : 'chưa có mốc tháng trước'})\n'
+            '• ${diff > 0 ? 'Chi tiêu đang tăng — nên rà soát 2 nhóm chi dẫn đầu để cắt giảm sớm.' : 'Bạn đang kiểm soát chi tiêu tốt hơn tháng trước!'}',
+        followUps: const [
+          'Gợi ý cắt giảm chi tiêu',
+          'Liệt kê khoản chi lớn nhất',
+        ],
+      );
+    }
+
+    // Financial Health Score & Runway assessment
+    if (norm.contains('suc khoe') || norm.contains('danh gia')) {
+      final runway = monthExpense > 0
+          ? (liquidBalance / monthExpense).clamp(0.0, 24.0)
+          : 12.0;
+      final saveRate = monthIncome > 0
+          ? (((monthIncome - monthExpense) / monthIncome) * 100).round()
+          : 0;
+      final ci = snap.creditIntelligence;
+      final verdict = runway >= 6 && saveRate >= 20
+          ? 'Rất khoẻ mạnh'
+          : (runway >= 3 && saveRate >= 0
+              ? 'Ổn định — nên tăng quỹ tiết kiệm'
+              : 'Cần cân đối lại dòng tiền ngay');
+      return Ai3Reply(
+        provider: 'local_engine',
+        model: 'finora-advisor-3.1',
+        text: '**Đánh giá sức khỏe tài chính: $verdict**\n'
+            '• Quỹ dự phòng khả dụng: **${formatVND(liquidBalance)}** (~**${runway.toStringAsFixed(1)} tháng** chi tiêu)\n'
+            '• Tỷ lệ tiết kiệm tháng này: **$saveRate%** (Thu **${formatVND(monthIncome)}** · Chi **${formatVND(monthExpense)}**)\n'
+            '• Hạn mức thẻ tín dụng đang dùng: **${ci.overallUtilizationPercent}%** (Dư nợ **${formatVND(ci.totalDebt)}**)\n\n'
+            '👉 **Khuyến nghị**: ${saveRate < 0 ? 'Cắt giảm ngay ${formatVND((monthExpense - monthIncome).abs())} ở các nhóm chi không thiết yếu để ngừng âm dòng tiền.' : 'Duy trì tối thiểu 6 tháng quỹ dự phòng và giữ tỷ lệ dùng thẻ dưới 30%.'}',
+        followUps: const [
+          'Gợi ý cắt giảm chi tiêu',
           'Số dư các ví hiện tại',
         ],
       );

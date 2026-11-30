@@ -4957,6 +4957,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               categoryIcon: resolvedCategoryIcon,
               categoryName: resolvedCategoryName ?? tx.note,
               categoryColor: resolvedCategoryColor,
+              note: tx.note,
               merchantId: tx.merchantId,
               merchantName: tx.merchantName,
               bankBrand: brand,

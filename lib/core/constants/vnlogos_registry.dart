@@ -459,4 +459,84 @@ class VnLogosRegistry {
     }
     return best;
   }
+
+  static const Map<String, List<String>> _dishAliases = {
+    'pho-bo': ['pho bo', 'pho tai', 'pho chin', 'pho ga', 'pho cuon', 'pho tron', 'pho'],
+    'banh-mi-hoi-an': ['banh mi', 'banh my', 'banhmi', 'o banh mi'],
+    'ca-phe-sua-da': ['ca phe sua', 'ca phe da', 'ca phe', 'caphe', 'cafe', 'bac xiu', 'espresso', 'americano', 'latte', 'cappuccino'],
+    'ca-phe-trung': ['ca phe trung', 'cafe trung', 'caphe trung'],
+    'bun-bo-hue': ['bun bo hue', 'bun bo'],
+    'bun-cha': ['bun cha ha noi', 'bun cha'],
+    'bun-cha-ca': ['bun cha ca', 'bun ca'],
+    'bun-dau-mam-tom': ['bun dau mam tom', 'bun dau'],
+    'bun-thang': ['bun thang', 'bun rieu', 'bun moc', 'bun thit nuong', 'bun'],
+    'com-tam': ['com tam', 'com suon', 'com binh dan', 'com van phong', 'com trua', 'com toi', 'com hop', 'com'],
+    'com-ga': ['com ga', 'com ga xoi mo', 'ga ran', 'ga nuong'],
+    'com-hen': ['com hen', 'bun hen'],
+    'hu-tieu-nam-vang': ['hu tieu', 'hu tiu', 'mi van than', 'mi xao'],
+    'mi-quang': ['mi quang', 'my quang'],
+    'cao-lau': ['cao lau'],
+    'banh-cuon': ['banh cuon', 'banh uot'],
+    'banh-xeo': ['banh xeo'],
+    'banh-khot': ['banh khot'],
+    'banh-beo': ['banh beo', 'banh nam'],
+    'banh-bot-loc': ['banh bot loc', 'banh loc'],
+    'banh-can': ['banh can'],
+    'banh-canh-cua': ['banh canh cua', 'banh canh'],
+    'banh-da-cua': ['banh da cua', 'banh da'],
+    'banh-chung': ['banh chung'],
+    'banh-tet': ['banh tet'],
+    'banh-trang-cuon-thit-heo': ['banh trang cuon', 'banh trang tron', 'banh trang'],
+    'goi-cuon': ['goi cuon', 'bo bia'],
+    'nem-lui': ['nem lui', 'nem nuong'],
+    'nem-ran': ['nem ran', 'cha gio', 'nem chua ran'],
+    'cha-ca-la-vong': ['cha ca'],
+    'cha-muc': ['cha muc', 'hai san', 'muc nuong'],
+    'ca-kho-to': ['ca kho'],
+    'ca-loc-nuong-trui': ['ca loc', 'ca nuong', 'thit nuong', 'bbq', 'nuong'],
+    'lau-mam': ['lau mam', 'lau thai', 'lau bo', 'lau ga', 'lau hai san', 'lau'],
+    'xoi-xeo': ['xoi xeo', 'xoi ga', 'xoi man', 'xoi ngo', 'xoi'],
+    'che-ba-mau': ['che ba mau', 'che thai', 'che buoi', 'che khuc bach', 'che', 'tra sua', 'sinh to', 'nuoc ep', 'kem'],
+  };
+
+  /// Matches any of the 36 Vietnamese dish icons directly from a transaction note!
+  /// Longer specific phrases (e.g. "ca phe trung", "bun bo hue") win over shorter generic ones ("ca phe", "bun").
+  static VnLogoDish? matchDishInText(String? text) {
+    if (text == null || text.trim().isEmpty) return null;
+    final direct = resolveDish(text);
+    if (direct != null) return direct;
+    final normText = normalizeSearch(text);
+    if (normText.length < 2) return null;
+    final padded = ' $normText ';
+
+    String? bestDishId;
+    int bestLen = 0;
+    int bestPos = 1 << 30;
+
+    for (final entry in _dishAliases.entries) {
+      for (final term in entry.value) {
+        final pos = padded.indexOf(' $term ');
+        if (pos != -1) {
+          if (term.length > bestLen || (term.length == bestLen && pos < bestPos)) {
+            bestDishId = entry.key;
+            bestLen = term.length;
+            bestPos = pos;
+          }
+        }
+      }
+    }
+
+    if (bestDishId != null) {
+      return resolveDish(bestDishId);
+    }
+
+    // Fallback: check canonical dish names directly
+    for (final d in dishes) {
+      final dn = normalizeSearch(d.name);
+      if (dn.length >= 3 && padded.contains(' $dn ')) {
+        return d;
+      }
+    }
+    return null;
+  }
 }

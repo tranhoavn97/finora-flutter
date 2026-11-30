@@ -40,6 +40,7 @@ class TransactionModel {
   final String? bankTransactionCode;
   final String? rawBankNotification;
   final String? linkedTransactionId;
+  final List<String> linkedTransactionIds;
   final String? linkedTransactionNote;
   final int? linkedTransactionAmount;
   final int? linkedTransactionDate;
@@ -89,6 +90,7 @@ class TransactionModel {
     this.bankTransactionCode,
     this.rawBankNotification,
     this.linkedTransactionId,
+    this.linkedTransactionIds = const [],
     this.linkedTransactionNote,
     this.linkedTransactionAmount,
     this.linkedTransactionDate,
@@ -172,6 +174,14 @@ class TransactionModel {
       bankTransactionCode: parsedBankCode,
       rawBankNotification: parsedRawNotif,
       linkedTransactionId: toStringOrNull(d['linkedTransactionId']),
+      linkedTransactionIds: d['linkedTransactionIds'] is List
+          ? (d['linkedTransactionIds'] as List)
+              .map((e) => e.toString().trim())
+              .where((e) => e.isNotEmpty)
+              .toList()
+          : (toStringOrNull(d['linkedTransactionId'])?.isNotEmpty == true
+              ? [toStringOrNull(d['linkedTransactionId'])!]
+              : const []),
       linkedTransactionNote: toStringOrNull(d['linkedTransactionNote']),
       linkedTransactionAmount: d['linkedTransactionAmount'] == null
           ? null
@@ -241,6 +251,7 @@ class TransactionModel {
       'bankTransactionCode': bankTransactionCode,
       'rawBankNotification': rawBankNotification,
       'linkedTransactionId': linkedTransactionId,
+      'linkedTransactionIds': linkedTransactionIds,
       'linkedTransactionNote': linkedTransactionNote,
       'linkedTransactionAmount': linkedTransactionAmount,
       'linkedTransactionDate': linkedTransactionDate,
@@ -290,6 +301,7 @@ class TransactionModel {
     String? bankTransactionCode,
     String? rawBankNotification,
     String? linkedTransactionId,
+    List<String>? linkedTransactionIds,
     String? linkedTransactionNote,
     int? linkedTransactionAmount,
     int? linkedTransactionDate,
@@ -339,6 +351,7 @@ class TransactionModel {
       bankTransactionCode: bankTransactionCode ?? this.bankTransactionCode,
       rawBankNotification: rawBankNotification ?? this.rawBankNotification,
       linkedTransactionId: linkedTransactionId ?? this.linkedTransactionId,
+      linkedTransactionIds: linkedTransactionIds ?? this.linkedTransactionIds,
       linkedTransactionNote:
           linkedTransactionNote ?? this.linkedTransactionNote,
       linkedTransactionAmount:

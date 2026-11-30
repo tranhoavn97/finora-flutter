@@ -1467,6 +1467,7 @@ class TransactionIconWidget extends StatelessWidget {
   final String? categoryIcon;
   final String? categoryName;
   final String? categoryColor;
+  final String? note;
   final String? merchantId;
   final String? merchantName;
   final String? merchantIcon;
@@ -1483,6 +1484,7 @@ class TransactionIconWidget extends StatelessWidget {
     this.categoryIcon,
     this.categoryName,
     this.categoryColor,
+    this.note,
     this.merchantId,
     this.merchantName,
     this.merchantIcon,
@@ -1559,6 +1561,23 @@ class TransactionIconWidget extends StatelessWidget {
             }
             break;
           }
+        }
+      }
+    }
+
+    // Auto-match Vietnamese Dish icon from transaction note (e.g. "Phở bò", "Bánh mì", "Cơm tấm", "Cà phê")
+    if ((resolvedMerchantIcon == null || resolvedMerchantIcon.trim().isEmpty) &&
+        note != null &&
+        note!.trim().isNotEmpty) {
+      final dishHit = VnLogosRegistry.matchDishInText(note);
+      if (dishHit != null) {
+        resolvedMerchantIcon = dishHit.assetPath;
+        resolvedMerchantColor ??= BankIconRegistry.parseThemeColor(dishHit.colorHex);
+      } else {
+        final brandHit = VnLogosRegistry.matchBrandInText(note);
+        if (brandHit != null) {
+          resolvedMerchantIcon = brandHit.assetPath;
+          resolvedMerchantColor ??= BankIconRegistry.parseThemeColor(brandHit.colorHex);
         }
       }
     }

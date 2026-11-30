@@ -290,6 +290,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         children: [
           FinoraStudioLivePreviewBanner(
             studio: studio,
+            theme: theme,
             isDark: isDark,
           ),
           const SizedBox(height: 14),
@@ -527,9 +528,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
             // PHÂN HỆ 1.2: MÀU SẮC CHỦ ĐẠO TOÀN HỆ THỐNG (SYSTEM PRIMARY COLOR)
             // ==========================================
             _buildSectionHeader(
-              title: 'MÀU SẮC CHỦ ĐẠO TOÀN HỆ THỐNG',
-              subtitle:
-                  'Đồng bộ tức thì màu nút bấm, thẻ Hero, biểu đồ, viền sáng và hào quang nền',
+              title: 'Màu chủ đạo & Bảng màu',
+              subtitle: 'Đồng bộ màu nút bấm, thẻ số dư và biểu đồ toàn ứng dụng',
               icon: Icons.color_lens_rounded,
               color: studio.resolvedPrimary,
               primaryTextColor: primaryTextColor,
@@ -624,6 +624,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   SizedBox(
                     height: 68,
                     child: ListView.separated(
+                      padding: EdgeInsets.zero,
                       scrollDirection: Axis.horizontal,
                       physics: const BouncingScrollPhysics(),
                       itemCount: ThemeStudioController.palettes.length,
@@ -767,9 +768,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
             // PHÂN HỆ 1.3: KIỂU THẺ TỔNG TÀI SẢN TRANG CHỦ
             // ==========================================
             _buildSectionHeader(
-              title: 'KIỂU THẺ TỔNG TÀI SẢN TRANG CHỦ',
-              subtitle:
-                  'Chọn 12 phong cách thẻ số dư (gồm 4 kiểu mới Aurora, Titanium, Porcelain & Horizon)',
+              title: 'Kiểu thẻ trang chủ',
+              subtitle: 'Chọn phong cách hiển thị thẻ số dư & tài sản',
               icon: Icons.style_rounded,
               color: studio.resolvedPrimary,
               primaryTextColor: primaryTextColor,
@@ -890,7 +890,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ),
                       const SizedBox(height: 8),
                       GridView.builder(
+                        padding: EdgeInsets.zero,
                         shrinkWrap: true,
+                        primary: false,
                         physics: const NeverScrollableScrollPhysics(),
                         gridDelegate:
                             const SliverGridDelegateWithFixedCrossAxisCount(
@@ -1028,6 +1030,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       SizedBox(
                         height: 76,
                         child: ListView.separated(
+                          padding: EdgeInsets.zero,
                           scrollDirection: Axis.horizontal,
                           physics: const BouncingScrollPhysics(),
                           itemCount: classicStyles.length,
@@ -1121,9 +1124,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
             // PHÂN HỆ 1.4: LINH VẬT ĐỒNG HÀNH TOÀN HỆ THỐNG (MASCOT STUDIO)
             // ==========================================
             _buildSectionHeader(
-              title: 'LINH VẬT ĐỒNG HÀNH TOÀN HỆ THỐNG',
-              subtitle:
-                  'Tuỳ biến nhân vật linh thú, tư thế biểu cảm & hiệu ứng xuất hiện trên toàn ứng dụng',
+              title: 'Linh thú 3D đồng hành',
+              subtitle: 'Tuỳ biến biểu cảm & vị trí hiển thị mèo FINORA 3D',
               icon: Icons.pets_rounded,
               color: studio.resolvedPrimary,
               primaryTextColor: primaryTextColor,
@@ -2412,9 +2414,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
             // PHÂN HỆ 3: ĐỘ TRONG SUỐT VÀ MỜ CHO HEADER, DOCK & THẺ
             // ==========================================
             _buildSectionHeader(
-              title: 'ĐỘ MỜ & TUỲ BIẾN HEADER, DOCK & THẺ',
-              subtitle:
-                  'Tuỳ chỉnh độ mờ (opacity), độ blur và màu sắc cho thanh đầu trang, thanh dock và các thẻ',
+              title: 'Thanh điều hướng & Hiệu ứng kính',
+              subtitle: 'Tinh chỉnh độ trong suốt, màu dock và thẻ nội dung',
               icon: Icons.tune_rounded,
               color: const Color(0xFF0284C7),
               primaryTextColor: primaryTextColor,

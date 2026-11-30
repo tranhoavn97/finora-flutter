@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:finora/core/constants/vnlogos_registry.dart';
 import 'package:finora/core/services/smart_category_classifier.dart';
 import 'package:finora/data/models/category.dart';
 import 'package:finora/data/models/transaction.dart';
@@ -134,6 +135,31 @@ void main() {
         ],
       );
       expect(memoryHit?.category.id, 'c_food');
+    });
+
+    test('VnLogosRegistry.matchDishInText detects Vietnamese dishes from notes', () {
+      expect(VnLogosRegistry.matchDishInText('Phở bò tái sáng')?.vnId, 'pho-bo');
+      expect(VnLogosRegistry.matchDishInText('Cà phê trứng Giảng')?.vnId, 'ca-phe-trung');
+      expect(VnLogosRegistry.matchDishInText('Bánh mì pate trứng')?.vnId, 'banh-mi-hoi-an');
+      expect(VnLogosRegistry.matchDishInText('Cơm tấm sườn bì')?.vnId, 'com-tam');
+    });
+
+    test('multi-select refund splits across linked expenses cleanly', () {
+      final txs = [
+        const TransactionModel(id: 'e1', type: 'expense', amount: 400000),
+        const TransactionModel(id: 'e2', type: 'expense', amount: 200000),
+        const TransactionModel(
+          id: 'r_multi',
+          type: 'refund',
+          amount: 300000,
+          linkedTransactionIds: ['e1', 'e2'],
+        ),
+      ];
+      final map = WalletRepository.computeExpenseRefundSummary(txs);
+      expect(map['e1']?.refundedTotal, 200000);
+      expect(map['e1']?.netAmount, 200000);
+      expect(map['e2']?.refundedTotal, 100000);
+      expect(map['e2']?.netAmount, 100000);
     });
   });
 }

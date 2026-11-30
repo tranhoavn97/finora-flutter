@@ -1384,6 +1384,7 @@ class _TransactionHistorySheetState extends State<TransactionHistorySheet> {
                 categoryIcon: liveCategory?.icon ?? tx.categoryIcon,
                 categoryName: liveCategory?.name ?? tx.categoryName ?? tx.note,
                 categoryColor: liveCategory?.color ?? tx.categoryColor,
+                note: tx.note,
                 merchantId: tx.merchantId,
                 merchantName: effectiveMerchant,
                 merchantIcon: liveMerchant?.icon,

@@ -215,7 +215,7 @@ void main() {
         value: provider,
         child: const MaterialApp(home: AiAdvisorScreen(userId: 'local-test'))));
     await tester.pumpAndSettle();
-    expect(find.text('Miễn phí • Xử lý trên máy'), findsOneWidget);
+    expect(find.text('Trợ lý AI 3.1 • Dữ liệu thực'), findsOneWidget);
     await tester.enterText(find.byType(TextField), 'Ăn trưa 45k Tiền mặt');
     await tester.testTextInput.receiveAction(TextInputAction.send);
     await tester.pumpAndSettle();
